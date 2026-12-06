@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Now Playing">
+<meta name="theme-color" content="#000000">
+<title>Now Playing</title>
+<style>
+/* VOICE: late-night, warm, a little cinematic – the cover art IS the room you're sitting in
+   IDEA: Apple Music's living lyrics background + a record that actually breathes with the beat
+   PICTURE: the cover, huge and melted into the whole screen; a sharp cover floating on top
+   COLOUR: only the album's own colours, re-sampled every song; white type; nothing else
+   TYPE: SF Pro (system), big bold title, quiet secondary text */
+:root{--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom);--sal:env(safe-area-inset-left);--sar:env(safe-area-inset-right);
+  --dim:rgba(255,255,255,.6);--glass:rgba(255,255,255,.14);--glow:rgba(120,90,200,.55)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;color:#fff;overflow:hidden;font:16px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none;overscroll-behavior:none;touch-action:manipulation}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:12px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+/* ---------- living background: the cover, melted ---------- */
+#amb{position:fixed;inset:0;overflow:hidden;background:radial-gradient(60% 50% at 30% 30%,#4a2c7a,transparent),radial-gradient(60% 60% at 75% 70%,#8a2c55,transparent),#120a1c}
+#amb img{position:absolute;left:50%;top:50%;width:150vmax;height:150vmax;margin:-75vmax 0 0 -75vmax;object-fit:cover;
+  filter:blur(60px) saturate(1.7) brightness(.72);will-change:transform;opacity:0;transition:opacity 1.6s ease}
+#amb img.on{opacity:.9}
+#amb img:nth-child(1){animation:sw1 38s linear infinite}
+#amb img:nth-child(2){width:110vmax;height:110vmax;margin:-55vmax 0 0 -55vmax;animation:sw2 29s linear infinite;mix-blend-mode:screen}
+#amb img:nth-child(3){width:90vmax;height:90vmax;margin:-45vmax 0 0 -45vmax;animation:sw3 47s linear infinite;mix-blend-mode:overlay}
+@keyframes sw1{from{transform:rotate(0) translate(8vmax,4vmax)}to{transform:rotate(360deg) translate(8vmax,4vmax)}}
+@keyframes sw2{from{transform:rotate(360deg) translate(-18vmax,10vmax) scale(1.1)}to{transform:rotate(0) translate(-18vmax,10vmax) scale(1.1)}}
+@keyframes sw3{from{transform:rotate(90deg) translate(14vmax,-16vmax)}to{transform:rotate(450deg) translate(14vmax,-16vmax)}}
+#veil{position:fixed;inset:0;background:radial-gradient(120% 90% at 50% 38%,rgba(0,0,0,.12),rgba(0,0,0,.7));opacity:.9}
+#grain{position:fixed;inset:-50%;opacity:.09;mix-blend-mode:overlay;pointer-events:none;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='180' height='180' filter='url(%23n)'/></svg>");
+  animation:grain 1.2s steps(6) infinite}
+@keyframes grain{0%{transform:translate(0,0)}33%{transform:translate(-3%,2%)}66%{transform:translate(2%,-3%)}100%{transform:translate(0,0)}}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+</style>
+<div id="amb"><img alt="" crossorigin="anonymous"><img alt="" crossorigin="anonymous"><img alt="" crossorigin="anonymous"></div>
+<div id="veil"></div>
+<div id="grain"></div>
+<canvas id="fx"></canvas>
+
+<style>
+/* ---------- setup ---------- */
+#setup{position:fixed;inset:0;overflow:auto;display:grid;place-items:center;padding:calc(var(--sat) + 20px) calc(var(--sar) + 18px) calc(var(--sab) + 20px) calc(var(--sal) + 18px)}
+#setup[hidden]{display:none}
+.card{width:min(100%,460px);background:rgba(20,16,28,.5);-webkit-backdrop-filter:blur(30px) saturate(1.6);backdrop-filter:blur(30px) saturate(1.6);border:1px solid rgba(255,255,255,.16);border-radius:28px;padding:26px 22px}
+.card h1{font:800 34px/1.05 -apple-system,"SF Pro Display",system-ui,sans-serif;margin:0 0 8px;letter-spacing:-.6px}
+.card p{margin:0 0 16px;color:var(--dim);font-size:15px}
+.card ol{margin:0 0 18px;padding-left:20px;color:var(--dim);font-size:14px;line-height:1.55}
+.card ol b{color:#fff;font-weight:600}
+.field{display:block;font-size:13px;color:var(--dim);margin:0 0 6px 4px}
+.input{width:100%;font:16px ui-monospace,"SF Mono",Menlo,monospace;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:13px 14px;margin-bottom:14px}
+.input:focus{outline:2px solid #1ed760;border-color:transparent}
+.uri{display:flex;gap:8px;margin-bottom:18px}
+.uri code{flex:1;font:13px ui-monospace,"SF Mono",Menlo,monospace;background:rgba(255,255,255,.08);border-radius:14px;padding:12px;overflow-wrap:anywhere;-webkit-user-select:all;user-select:all}
+.small{font-size:14px;font-weight:600;padding:0 14px;border-radius:14px;background:rgba(255,255,255,.16);min-height:44px}
+.go{width:100%;min-height:52px;border-radius:16px;background:#1ed760;color:#000;font-weight:700;font-size:17px}
+#err{color:#ff8080;font-size:14px;margin-top:12px;min-height:1em}
+</style>
+<section id="setup" hidden>
+  <div class="card">
+    <h1>Now Playing</h1>
+    <p>Your music, filling the whole screen. Connect once and it stays signed in on this phone.</p>
+    <ol>
+      <li>Open <b>developer.spotify.com/dashboard</b> → <b>Create app</b> (needs Spotify Premium).</li>
+      <li>Under <b>Redirect URIs</b>, paste the address below exactly. Tick <b>Web API</b>.</li>
+      <li>Copy the app's <b>Client ID</b> into the box and tap Connect.</li>
+    </ol>
+    <span class="field">Redirect URI</span>
+    <div class="uri"><code id="ruri"></code><button class="small" id="copy">Copy</button></div>
+    <label class="field" for="cid">Client ID</label>
+    <input class="input" id="cid" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="32-character Client ID">
+    <button class="go" id="connect">Connect Spotify</button>
+    <div id="err" role="alert"></div>
+  </div>
+</section>
+
+<style>
+/* ---------- player ---------- */
+#player{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;justify-items:center;align-content:center;
+  padding:calc(var(--sat) + 10px) calc(var(--sar) + 26px) calc(var(--sab) + 12px) calc(var(--sal) + 26px)}
+#player[hidden]{display:none}
+.artwrap{width:min(84vw,50vh,410px);aspect-ratio:1;position:relative;margin-bottom:22px}
+#art{position:absolute;inset:0;width:100%;height:100%;border-radius:16px;object-fit:cover;display:block;background:rgba(255,255,255,.08);will-change:transform;
+  box-shadow:0 30px 70px -10px var(--glow),0 12px 30px rgba(0,0,0,.45);transition:border-radius .6s cubic-bezier(.3,1.2,.4,1),opacity .5s}
+#disc{position:absolute;inset:0;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .5s;
+  background:radial-gradient(circle,#0b0b0d 0 3.2%,rgba(255,255,255,.35) 3.4% 3.9%,transparent 4.1%),repeating-radial-gradient(circle,rgba(0,0,0,0) 0 3px,rgba(0,0,0,.13) 3.5px 4px);
+  mask:radial-gradient(circle,#000 0 30%,transparent 30.5%,transparent 31%,#000 31.5%);-webkit-mask:radial-gradient(circle,#000 0 30%,transparent 30.5%,transparent 31%,#000 31.5%)}
+.vinyl #art{border-radius:50%}
+.vinyl #disc{opacity:1}
+#idle{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--dim);font-size:15px;border-radius:16px;background:rgba(255,255,255,.06)}
+#idle[hidden]{display:none}
+.side{width:min(100%,430px);display:flex;flex-direction:column}
+.meta{display:flex;align-items:center;gap:12px}
+.meta .txt{flex:1;overflow:hidden}
+#title{font:700 23px/1.2 -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;
+  -webkit-mask:linear-gradient(90deg,#000 88%,transparent);mask:linear-gradient(90deg,#000 88%,transparent)}
+#title:not(.marq){-webkit-mask:none;mask:none;text-overflow:ellipsis}
+#title span{display:inline-block}
+#title.marq span{animation:marq var(--md,10s) ease-in-out infinite alternate}
+@keyframes marq{0%,18%{transform:translateX(0)}82%,100%{transform:translateX(var(--mx))}}
+#artist{font-size:19px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;font-weight:500}
+.iconbtn{width:34px;height:34px;border-radius:50%;background:var(--glass);display:grid;place-items:center;flex:none}
+.iconbtn svg{width:18px;height:18px;fill:#fff}
+#viz{height:80px;width:100%;margin:12px 0 4px}
+.chrome{transition:opacity .6s ease,transform .7s cubic-bezier(.3,1,.4,1),max-height .9s cubic-bezier(.4,0,.2,1);max-height:420px;overflow:hidden}
+.iconbtn.chrome{max-height:none;overflow:visible}
+.calm .chrome{opacity:0;transform:translateY(10px);pointer-events:none}
+.calm div.chrome{max-height:0}
+.bar{height:6px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden;transition:height .2s}
+#fill{height:100%;width:0;background:rgba(255,255,255,.9);border-radius:3px;box-shadow:0 0 12px rgba(255,255,255,.6)}
+.times{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin-top:7px;font-variant-numeric:tabular-nums;font-weight:600}
+.ctrl{display:flex;justify-content:space-evenly;align-items:center;margin:10px 0 14px}
+.ctrl button{width:76px;height:62px;display:grid;place-items:center;border-radius:31px;transition:transform .15s,background .25s}
+.ctrl button:active{transform:scale(.84);background:rgba(255,255,255,.14)}
+.ctrl svg{width:38px;height:38px;fill:#fff;filter:drop-shadow(0 2px 10px rgba(0,0,0,.25))}
+#pp svg{width:50px;height:50px}
+.foot{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.seg{display:flex;background:rgba(255,255,255,.12);border-radius:11px;padding:3px;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.seg button{font-size:13px;font-weight:600;padding:6px 12px;border-radius:8px;color:var(--dim);min-height:32px;transition:background .25s,color .25s}
+.seg button[aria-pressed=true]{background:rgba(255,255,255,.3);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.pill{font-size:13px;font-weight:700;padding:7px 13px;border-radius:18px;background:var(--glass);min-height:36px;display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums;white-space:nowrap;transition:transform .1s}
+.pill:active{transform:scale(.9)}
+.pill i{width:7px;height:7px;border-radius:50%;background:#fff;opacity:.3;font-style:normal}
+#device{font-size:12px;color:var(--dim);text-align:center;margin-top:12px;display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;overflow:hidden}
+#device svg{width:13px;height:13px;fill:#1ed760;flex:none}
+.hint{position:fixed;left:0;right:0;bottom:calc(var(--sab) + 8px);text-align:center;font-size:12px;color:rgba(255,255,255,.4);opacity:0;transition:opacity .7s;pointer-events:none}
+.calm .hint{opacity:1}
+
+/* landscape: Dynamic Island sits on the left or right, safe-area padding keeps everything clear of it */
+@media (orientation:landscape) and (max-height:560px){
+  #player{grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr;align-items:center;justify-items:stretch;column-gap:clamp(24px,6vw,64px);
+    padding:calc(var(--sat) + 12px) calc(max(var(--sar),16px) + 20px) calc(max(var(--sab),8px) + 8px) calc(max(var(--sal),16px) + 20px)}
+  .artwrap{width:min(calc(100vh - var(--sat) - var(--sab) - 40px),44vw);margin:0;justify-self:end}
+  .side{width:100%;max-width:540px;justify-self:start}
+  #title{font-size:22px}#artist{font-size:17px}
+  #viz{height:clamp(44px,17vh,80px);margin:10px 0 2px}
+  .ctrl{margin:6px 0 8px}.ctrl button{height:50px}.ctrl svg{width:32px;height:32px}#pp svg{width:42px;height:42px}
+  #device{margin-top:6px}
+}
+.toast{position:fixed;left:50%;top:calc(var(--sat) + 10px);transform:translate(-50%,-160%);transition:transform .4s cubic-bezier(.3,1.3,.5,1);z-index:9;
+  background:rgba(30,30,34,.75);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);padding:10px 18px;border-radius:22px;font-size:14px;font-weight:600;max-width:90vw;text-align:center}
+.toast.show{transform:translate(-50%,0)}
+</style>
+<main id="player" hidden>
+  <div class="artwrap">
+    <img id="art" alt="" crossorigin="anonymous">
+    <div id="disc"></div>
+    <div id="idle" hidden>Nothing playing.<br>Start a song in Spotify.</div>
+  </div>
+  <div class="side">
+    <div class="meta">
+      <div class="txt"><div id="title"><span>—</span></div><div id="artist">&nbsp;</div></div>
+      <button class="iconbtn chrome" id="menu" aria-label="Sign out"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+    </div>
+    <canvas id="viz"></canvas>
+    <div class="chrome">
+      <div class="bar"><div id="fill"></div></div>
+      <div class="times"><span id="pos">0:00</span><span id="rem">-0:00</span></div>
+      <div class="ctrl">
+        <button id="prev" aria-label="Previous"><svg viewBox="0 0 48 48"><path d="M22 24 40 13v22zM4 24l18-11v22z"/></svg></button>
+        <button id="pp" aria-label="Play or pause"><svg viewBox="0 0 48 48" id="ppicon"></svg></button>
+        <button id="next" aria-label="Next"><svg viewBox="0 0 48 48"><path d="M26 24 8 35V13zm18 0L26 35V13z"/></svg></button>
+      </div>
+      <div class="foot">
+        <div class="seg" role="group" aria-label="Visual style">
+          <button data-m="halo" aria-pressed="true">Halo</button>
+          <button data-m="vinyl" aria-pressed="false">Vinyl</button>
+          <button data-m="aura" aria-pressed="false">Aura</button>
+        </div>
+        <button class="pill" id="tap" aria-label="Tap along to the beat to set tempo"><i id="dot"></i><span id="bpm">120</span> BPM</button>
+      </div>
+      <div id="device"></div>
+    </div>
+  </div>
+</main>
+<div class="hint">Tap anywhere for controls</div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const API = 'https://api.spotify.com/v1';
+const SCOPES = 'user-read-playback-state user-read-currently-playing user-modify-playback-state';
+const REDIRECT = location.origin + location.pathname;
+const store = {
+  get(k, d = null) { try { const v = localStorage.getItem('np_' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('np_' + k, JSON.stringify(v)); } catch {} },
+  del(k) { try { localStorage.removeItem('np_' + k); } catch {} }
+};
+let toastT;
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2400); }
+
+/* ---------- auth: PKCE, no server ---------- */
+const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+function randStr(n) { const a = new Uint8Array(n); crypto.getRandomValues(a); const cs = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~'; return Array.from(a, x => cs[x % cs.length]).join(''); }
+async function login() {
+  const cid = $('#cid').value.trim();
+  if (!/^[0-9a-f]{32}$/i.test(cid)) { $('#err').textContent = 'That doesn\'t look like a Client ID (32 letters/numbers).'; return; }
+  store.set('cid', cid);
+  const verifier = randStr(64); store.set('verifier', verifier);
+  const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+  location.href = 'https://accounts.spotify.com/authorize?' + new URLSearchParams({ response_type: 'code', client_id: cid, scope: SCOPES, redirect_uri: REDIRECT, code_challenge_method: 'S256', code_challenge: challenge });
+}
+async function tokenReq(params) {
+  const r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: store.get('cid'), ...params }) });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error_description || j.error || 'Token request failed');
+  const tok = { access: j.access_token, refresh: j.refresh_token || store.get('tok')?.refresh, exp: Date.now() + (j.expires_in - 60) * 1000 };
+  store.set('tok', tok); return tok;
+}
+async function token() { let t = store.get('tok'); if (!t) return null; if (Date.now() > t.exp) t = await tokenReq({ grant_type: 'refresh_token', refresh_token: t.refresh }); return t.access; }
+let backoff = 0;
+async function api(path, opt = {}) {
+  const r = await fetch(API + path, { ...opt, headers: { Authorization: 'Bearer ' + await token() } });
+  if (r.status === 401) { const t = store.get('tok'); if (t) { t.exp = 0; store.set('tok', t); } throw new Error('auth'); }
+  if (r.status === 429) { backoff = Date.now() + (+r.headers.get('Retry-After') || 10) * 1000; throw new Error('rate'); }
+  if (r.status === 403) throw new Error('forbidden');
+  if (r.status === 204) return null;
+  if (!r.ok) throw new Error('http ' + r.status);
+  const t = await r.text(); return t ? JSON.parse(t) : null;
+}
+function signOut() { store.del('tok'); store.del('verifier'); location.replace(REDIRECT); }
+
+/* ---------- playback state ---------- */
+let S = { playing: false, prog: 0, dur: 1, at: performance.now(), id: null }, pollT;
+async function poll() {
+  clearTimeout(pollT);
+  if (document.hidden) return;
+  if (Date.now() >= backoff) {
+    try { apply(await api('/me/player?additional_types=episode')); }
+    catch (e) { if (e.message === 'auth') { try { await token(); } catch { signOut(); return; } } }
+  }
+  pollT = setTimeout(poll, S.playing ? 3000 : 5000);
+}
+function apply(d) {
+  const item = d && d.item;
+  $('#idle').hidden = !!item;
+  if (!item) { S.playing = false; setPlaying(false); setTitle('Not playing'); $('#artist').textContent = ' '; $('#device').textContent = ''; return; }
+  S.playing = d.is_playing; S.prog = d.progress_ms || 0; S.dur = item.duration_ms || 1; S.at = performance.now();
+  setPlaying(S.playing);
+  if (item.id !== S.id) {
+    S.id = item.id;
+    setTitle(item.name);
+    $('#artist').textContent = item.artists ? item.artists.map(a => a.name).join(', ') : (item.show ? item.show.name : '');
+    const imgs = (item.album && item.album.images) || item.images || (item.show && item.show.images) || [];
+    if (imgs[0]) loadArt(imgs[0].url);
+    bpm = store.get('bpm_' + item.id, store.get('bpm_last', 120)); $('#bpm').textContent = Math.round(bpm);
+    beatZero = 0;
+  }
+  const dv = $('#device'); dv.textContent = '';
+  if (d.device) { dv.innerHTML = '<svg viewBox="0 0 16 16"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm-3 9.6a.6.6 0 0 1-.3-1.1c2-1 4.4-.9 6.3.2a.6.6 0 1 1-.6 1c-1.6-.9-3.6-1-5.3-.2zm-.6-2.4a.7.7 0 0 1-.4-1.3c2.4-1.2 5.3-1.1 7.6.3a.7.7 0 1 1-.7 1.2c-1.9-1.2-4.4-1.3-6.5-.2zM4 5.6a.8.8 0 0 1-.5-1.5C6.3 2.7 9.8 2.8 12.4 4.4a.8.8 0 0 1-.8 1.3C9.4 4.3 6.3 4.3 4 5.6z"/></svg>'; dv.append(d.device.name); }
+}
+function setTitle(t) {
+  const el = $('#title'), sp = el.firstElementChild; sp.textContent = t; el.classList.remove('marq');
+  requestAnimationFrame(() => { const over = sp.scrollWidth - el.clientWidth; if (over > 4) { el.style.setProperty('--mx', -(over + 24) + 'px'); el.style.setProperty('--md', Math.max(6, over / 18) + 's'); el.classList.add('marq'); } });
+}
+function setPlaying(p) {
+  $('#ppicon').innerHTML = p ? '<path d="M13 9h7v30h-7zM28 9h7v30h-7z"/>' : '<path d="M14 8v32l27-16z"/>';
+}
+async function ctrl(method, path, opt) {
+  if (opt) opt();
+  try { await api(path, { method }); } catch (e) { if (e.message === 'forbidden') toast('Spotify refused – controls need Premium and an active device'); }
+  setTimeout(poll, 450);
+}
+$('#pp').onclick = () => { const now = curProg(); ctrl('PUT', S.playing ? '/me/player/pause' : '/me/player/play', () => { S.prog = now; S.at = performance.now(); S.playing = !S.playing; setPlaying(S.playing); }); };
+$('#next').onclick = () => ctrl('POST', '/me/player/next');
+$('#prev').onclick = () => ctrl('POST', '/me/player/previous');
+let armed = false;
+$('#menu').onclick = () => { if (armed) signOut(); else { armed = true; toast('Tap ••• again to sign out'); setTimeout(() => armed = false, 2500); } };
+const curProg = () => Math.min(S.dur, S.prog + (S.playing ? performance.now() - S.at : 0));
+const fmt = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+/* ---------- immersive: controls drift away when you stop touching ---------- */
+let calmT;
+function wakeUi() { $('#player').classList.remove('calm'); document.body.classList.remove('calm'); clearTimeout(calmT); calmT = setTimeout(() => { if (S.playing) { $('#player').classList.add('calm'); document.body.classList.add('calm'); } }, 5000); }
+['pointerdown', 'keydown'].forEach(e => addEventListener(e, wakeUi, { passive: true }));
+
+/* ---------- colours from the cover ---------- */
+let pal = [[110, 70, 190], [210, 70, 120], [50, 120, 190]], palT = pal.map(c => c.slice());
+function loadArt(url) {
+  const art = $('#art'), pre = new Image(); pre.crossOrigin = 'anonymous';
+  pre.onload = () => {
+    art.style.opacity = 0;
+    setTimeout(() => { art.src = url; art.style.opacity = 1; }, 250);
+    document.querySelectorAll('#amb img').forEach((im, i) => { im.classList.remove('on'); setTimeout(() => { im.src = url; im.classList.add('on'); }, 500 + i * 250); });
+    try {
+      const c = document.createElement('canvas'); c.width = c.height = 40;
+      const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(pre, 0, 0, 40, 40);
+      const px = x.getImageData(0, 0, 40, 40).data, bk = {};
+      for (let i = 0; i < px.length; i += 4) {
+        const r = px[i], g = px[i + 1], b = px[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx ? (mx - mn) / mx : 0, l = (r + g + b) / 3;
+        if (l < 20 || l > 240) continue;
+        const k = (r >> 5) + ',' + (g >> 5) + ',' + (b >> 5), w = 0.2 + sat * 2, o = bk[k] || (bk[k] = { r: 0, g: 0, b: 0, w: 0 });
+        o.r += r * w; o.g += g * w; o.b += b * w; o.w += w;
+      }
+      const list = Object.values(bk).sort((a, b) => b.w - a.w).map(o => [o.r / o.w, o.g / o.w, o.b / o.w]), pk = [];
+      for (const c of list) { if (pk.every(p => Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]) > 70)) pk.push(c); if (pk.length === 3) break; }
+      while (pk.length < 3) pk.push(pk[0] ? pk[0].map(v => Math.min(255, v * 1.3)) : [120, 90, 200]);
+      palT = pk.map(c => { const mx = Math.max(...c), f = mx < 120 ? 120 / Math.max(mx, 1) : 1; return c.map(v => Math.min(255, v * f)); });
+    } catch {}
+  };
+  pre.src = url;
+}
+
+/* ---------- tempo: tap along, remembered per song ---------- */
+let bpm = 120, taps = [], beatZero = 0;
+$('#tap').onclick = () => {
+  const t = performance.now(); taps = taps.filter(x => t - x < 2200); taps.push(t);
+  if (taps.length >= 3) {
+    const iv = []; for (let i = 1; i < taps.length; i++) iv.push(taps[i] - taps[i - 1]);
+    bpm = Math.max(50, Math.min(220, 60000 / (iv.reduce((a, b) => a + b) / iv.length)));
+    $('#bpm').textContent = Math.round(bpm); store.set('bpm_last', bpm); if (S.id) store.set('bpm_' + S.id, bpm);
+    beatZero = t;
+  } else if (taps.length === 1) toast('Keep tapping on the beat');
+};
+
+/* ---------- style ---------- */
+let mode = store.get('mode2', 'halo');
+function setMode(m) { mode = m; store.set('mode2', m); $('.artwrap').classList.toggle('vinyl', m === 'vinyl'); document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m)); }
+document.querySelectorAll('.seg button').forEach(b => b.onclick = () => setMode(b.dataset.m));
+setMode(mode);
+
+/* ---------- canvases ---------- */
+const fx = $('#fx'), fc = fx.getContext('2d'), vz = $('#viz'), vc = vz.getContext('2d'), wrap = $('.artwrap');
+let W, H, VW, VH, dpr, A = { x: 0, y: 0, s: 0 };
+function size() {
+  dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+  fx.width = W * dpr | 0; fx.height = H * dpr | 0;
+  VW = vz.clientWidth; VH = vz.clientHeight; vz.width = VW * dpr | 0; vz.height = VH * dpr | 0;
+  const r = wrap.getBoundingClientRect(); A = { x: r.left + r.width / 2, y: r.top + r.height / 2, s: r.width };
+}
+const ro = new ResizeObserver(size); ro.observe(document.body); ro.observe(vz); ro.observe(wrap);
+addEventListener('orientationchange', () => setTimeout(size, 300));
+
+const N = 48, lv = new Float32Array(N), sd = Array.from({ length: N }, () => [1 + Math.random() * 2.5, Math.random() * 6.28, .5 + Math.random() * 1.5]);
+const P = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), z: .3 + Math.random() * .7, s: Math.random() * 6.28, c: Math.random() * 3 | 0 }));
+const rip = [];
+let last = performance.now(), act = 0, tt = 0, scl = .84, rot = 0, lastBeat = -1, glowStr = '';
+const rgb = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+const lite = (c, f) => c.map(v => v + (255 - v) * f);
+const gauss = (x, m, s) => Math.exp(-((x - m) ** 2) / (2 * s * s));
+
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  act += ((S.playing ? 1 : 0) - act) * Math.min(1, dt * 2);
+  tt += dt * (.2 + act * .8);
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) pal[i][j] += (palT[i][j] - pal[i][j]) * Math.min(1, dt * 1.2);
+
+  // beat clock, locked to song position (or to your taps)
+  const p = curProg(), bm = 60000 / bpm;
+  const clock = beatZero ? now - beatZero : p;
+  const bi = Math.floor(clock / bm), ph = (clock / bm) - bi;
+  const kick = Math.exp(-ph * 6) * act, snare = (bi & 1 ? Math.exp(-ph * 8) : 0) * act, hat = Math.exp(-(((ph + .5) % 1)) * 11) * act;
+  const swell = .7 + .3 * Math.sin(clock / (bm * 16) * 6.283);
+  if (bi !== lastBeat) { lastBeat = bi; if (act > .5) rip.push({ t: 0, big: bi % 4 === 0 }); }
+
+  // spectrum: kick feeds the lows, snare the mids, hats the highs
+  for (let i = 0; i < N; i++) {
+    const f = i / (N - 1), [a, b, c] = sd[i];
+    const n = .5 + .5 * Math.sin(tt * a * 3.2 + b) * Math.sin(tt * c * 2.3 + b * 1.7);
+    const tgt = act * (.06 + (.95 - f * .55) * .42 * n * swell + kick * Math.max(0, 1 - f * 2.4) * .85 + snare * gauss(f, .42, .14) * .6 + hat * Math.max(0, f - .55) * 1.1);
+    lv[i] += (tgt - lv[i]) * (tgt > lv[i] ? .5 : .1);
+  }
+  for (let i = 1; i < N - 1; i++) lv[i] = lv[i] * .6 + (lv[i - 1] + lv[i + 1]) * .2;
+
+  // the cover breathes, sinks when paused, spins as a record in Vinyl
+  const base = !S.playing ? .84 : mode === 'vinyl' ? .64 : 1;
+  scl += (base - scl) * Math.min(1, dt * 5);
+  rot = mode === 'vinyl' ? rot + dt * 33.3 / 60 * 360 * act : rot * .9;
+  $('#art').style.transform = `scale(${(scl * (1 + kick * .035)).toFixed(4)}) rotate(${rot % 360}deg)`;
+  $('#disc').style.transform = `scale(${(scl * (1 + kick * .035)).toFixed(4)})`;
+  const g = rgb(lite(pal[0], .1), (.4 + kick * .35).toFixed(2));
+  if (g !== glowStr) { glowStr = g; document.documentElement.style.setProperty('--glow', g); }
+  $('#veil').style.opacity = (.95 - kick * .2 - act * .05).toFixed(3);
+  $('#dot').style.opacity = (.25 + kick * .75).toFixed(2);
+
+  $('#fill').style.width = (p / S.dur * 100) + '%';
+  $('#pos').textContent = fmt(p); $('#rem').textContent = '-' + fmt(S.dur - p);
+
+  drawFx(dt, kick);
+  drawViz(kick);
+  requestAnimationFrame(frame);
+}
+
+function drawFx(dt, kick) {
+  const wr = wrap.getBoundingClientRect(); A = { x: wr.left + wr.width / 2, y: wr.top + wr.height / 2, s: wr.width };
+  fc.setTransform(dpr, 0, 0, dpr, 0, 0); fc.clearRect(0, 0, W, H);
+  fc.globalCompositeOperation = 'lighter';
+  // dust drifting up through the light
+  const many = mode === 'aura' ? 1 : .6;
+  for (let i = 0; i < P.length * many; i++) {
+    const q = P[i];
+    q.y -= dt * (.012 + .03 * q.z) * (.3 + act); q.s += dt * 1.3;
+    if (q.y < -.05) { q.y = 1.05; q.x = Math.random(); }
+    const x = (q.x + Math.sin(q.s) * .01) * W, y = q.y * H, r = (1 + q.z * 2.2) * (1 + kick * 1.4 * q.z);
+    const gr = fc.createRadialGradient(x, y, 0, x, y, r * 4);
+    gr.addColorStop(0, rgb(lite(pal[q.c], .7), .55 * q.z * (.4 + .6 * Math.abs(Math.sin(q.s * .7)))));
+    gr.addColorStop(1, rgb(pal[q.c], 0));
+    fc.fillStyle = gr; fc.fillRect(x - r * 4, y - r * 4, r * 8, r * 8);
+  }
+  // shockwaves on the beat
+  for (let i = rip.length - 1; i >= 0; i--) {
+    const k = rip[i]; k.t += dt / (k.big ? 1.6 : 1.1);
+    if (k.t >= 1) { rip.splice(i, 1); continue; }
+    const e = 1 - (1 - k.t) ** 3, half = A.s * scl / 2, grow = e * (k.big ? 90 : 40);
+    fc.strokeStyle = rgb(lite(pal[1], .5), (1 - k.t) ** 2 * (k.big ? .3 : .1));
+    fc.lineWidth = (k.big ? 3 : 1.5) * (1 - k.t) + .5;
+    fc.beginPath();
+    if (mode === 'vinyl') fc.arc(A.x, A.y, half + grow, 0, 6.2832);
+    else if (fc.roundRect) fc.roundRect(A.x - half - grow, A.y - half - grow, (half + grow) * 2, (half + grow) * 2, 16 + grow * .6);
+    else fc.rect(A.x - half - grow, A.y - half - grow, (half + grow) * 2, (half + grow) * 2);
+    fc.stroke();
+  }
+  // vinyl: the spectrum wraps around the record
+  if (mode === 'vinyl' && act > .01) {
+    const M = 96, r0 = A.s * scl / 2 + 8;
+    fc.lineCap = 'round';
+    for (let pass = 0; pass < 2; pass++) {
+      fc.lineWidth = pass ? 3 : 9;
+      for (let i = 0; i < M; i++) {
+        const band = i < M / 2 ? i : M - 1 - i, v = lv[Math.round(band / (M / 2 - 1) * (N - 1) * .85)];
+        const ang = -Math.PI / 2 + i / M * 6.2832, len = 4 + v * A.s * .2;
+        const c = Math.cos(ang), s = Math.sin(ang);
+        fc.strokeStyle = pass ? rgb(lite(pal[i % 2 ? 1 : 2], .55), .95) : rgb(pal[i % 2 ? 1 : 2], .18);
+        fc.beginPath(); fc.moveTo(A.x + c * r0, A.y + s * r0); fc.lineTo(A.x + c * (r0 + len), A.y + s * (r0 + len)); fc.stroke();
+      }
+    }
+  }
+  fc.globalCompositeOperation = 'source-over';
+}
+
+function drawViz(kick) {
+  if (!VW) return;
+  vc.setTransform(dpr, 0, 0, dpr, 0, 0); vc.clearRect(0, 0, VW, VH);
+  const hi = lite(pal[1], .6), lo = lite(pal[0], .45), mid = VH / 2;
+  vc.globalCompositeOperation = 'lighter';
+  if (mode === 'halo') {
+    // mirrored bars, centre out, with a soft bloom pass underneath
+    const n = 34, gap = VW < 340 ? 3 : 4, bw = (VW - gap * (n - 1)) / n;
+    const gr = vc.createLinearGradient(0, 0, VW, 0); gr.addColorStop(0, rgb(lo, 1)); gr.addColorStop(.5, rgb(lite(pal[2], .7), 1)); gr.addColorStop(1, rgb(hi, 1));
+    for (let pass = 0; pass < 2; pass++) {
+      vc.fillStyle = pass ? gr : rgb(pal[1], .22);
+      for (let i = 0; i < n; i++) {
+        const d = Math.abs(i - (n - 1) / 2) / ((n - 1) / 2), v = lv[Math.round(d * (N - 1) * .9)];
+        const h = Math.max(bw, Math.min(1, v) * VH * (pass ? 1 : 1.25)), x = i * (bw + gap), w = pass ? bw : bw + 4;
+        vc.beginPath(); vc.roundRect ? vc.roundRect(x - (w - bw) / 2, mid - h / 2, w, h, w / 2) : vc.rect(x, mid - h / 2, w, h); vc.fill();
+      }
+    }
+  } else {
+    // flowing ribbons of light
+    const layers = mode === 'aura' ? 4 : 2;
+    for (let L = 0; L < layers; L++) {
+      vc.beginPath();
+      const amp = VH * (.18 + kick * .22) * (1 - L * .15), sp = 2 + L * .7, fr = 5 + L * 2.3;
+      for (let x = 0; x <= VW; x += 3) {
+        const f = x / VW, env = Math.sin(Math.PI * f) ** 1.5, k = Math.min(N - 1, f * N | 0);
+        const y = mid + env * act * (Math.sin(f * fr - tt * sp + L) * amp + Math.sin(f * 23 + tt * 4) * lv[k] * VH * .18);
+        x ? vc.lineTo(x, y) : vc.moveTo(x, y);
+      }
+      const col = L === 0 ? [255, 255, 255] : lite(pal[L % 3], .45);
+      vc.strokeStyle = rgb(col, .18); vc.lineWidth = 9; vc.lineCap = 'round'; vc.stroke();
+      vc.strokeStyle = rgb(col, L ? .75 : .95); vc.lineWidth = L ? 1.8 : 2.4; vc.stroke();
+    }
+  }
+  vc.globalCompositeOperation = 'source-over';
+}
+
+/* ---------- screen stays on ---------- */
+async function wake() { try { if ('wakeLock' in navigator && !document.hidden) await navigator.wakeLock.request('screen'); } catch {} }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { wake(); poll(); } });
+
+/* ---------- boot ---------- */
+async function boot() {
+  $('#ruri').textContent = REDIRECT; $('#cid').value = store.get('cid', '');
+  $('#copy').onclick = async () => { try { await navigator.clipboard.writeText(REDIRECT); toast('Copied'); } catch { toast('Select and copy it by hand'); } };
+  $('#connect').onclick = login;
+  const q = new URLSearchParams(location.search);
+  if (q.get('error')) { $('#err').textContent = 'Spotify said: ' + q.get('error'); history.replaceState(null, '', REDIRECT); }
+  if (q.get('code')) {
+    try { await tokenReq({ grant_type: 'authorization_code', code: q.get('code'), redirect_uri: REDIRECT, code_verifier: store.get('verifier') }); }
+    catch (e) { $('#err').textContent = 'Sign-in failed: ' + e.message; }
+    history.replaceState(null, '', REDIRECT);
+  }
+  if (store.get('tok')) { $('#player').hidden = false; setPlaying(false); wake(); poll(); wakeUi(); }
+  else $('#setup').hidden = false;
+  size(); requestAnimationFrame(frame);
+}
+boot();
+}
+</script>
+</body>
+</html>
