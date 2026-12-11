@@ -208,6 +208,20 @@ body.calm{cursor:none}
   </div>
 </main>
 <div class="hint" id="hint">Tap anywhere for controls</div>
+<style>
+#golive{position:fixed;inset:0;display:grid;place-items:center;z-index:5;background:rgba(0,0,0,.35);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#golive .card{text-align:center;width:min(92vw,420px)}
+#golive h2{font:700 26px/1.15 -apple-system,"SF Pro Display",system-ui,sans-serif;margin:0 0 8px;letter-spacing:-.4px}
+#golive p{margin:0 0 18px;color:var(--dim);font-size:15px}
+#golive p b{color:#fff;font-weight:600}
+</style>
+<div id="golive" hidden>
+  <div class="card">
+    <h2>Start the live visualizer</h2>
+    <p>In the window that opens, choose <b>Entire screen</b> and switch on <b>Also share system audio</b>. The sound is only analysed here, never recorded or sent.</p>
+    <button class="go" id="golivebtn">Start live audio</button>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -388,7 +402,9 @@ setMode(mode);
 const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
 const canLive = !isMobile && !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
 let live = null;
-if (canLive) $('#live').hidden = false;
+if (canLive) { $('#live').hidden = false; $('#tap').hidden = true; }
+const showGo = on => { if (canLive) $('#golive').hidden = !on || $('#player').hidden; };
+$('#golivebtn').onclick = () => startLive();
 if (!isMobile && document.fullscreenEnabled) $('#fs').hidden = false;
 if (!isMobile) $('#hint').textContent = 'Move the mouse for controls · Space play/pause · ← → skip · F fullscreen · L live audio';
 async function startLive() {
@@ -408,14 +424,14 @@ async function startLive() {
     });
     live = { ctx, an, at, bands, fd: new Uint8Array(nb), td: new Float32Array(an.fftSize), bass: [Math.max(1, Math.floor(40 / hz)), Math.ceil(140 / hz)], avg: 0, prev: 0, env: 0, last: 0, iv: [], hits: 0, bpm: 0, lvl: 0 };
     at.onended = stopLive;
-    $('#live').classList.add('live-on'); $('#tap').hidden = true; $('#livetxt').textContent = 'Live';
+    $('#live').classList.add('live-on'); $('#tap').hidden = true; $('#livetxt').textContent = 'Live'; showGo(false);
     toast('Live audio on – the visuals now follow the real sound');
   } catch (e) { if (e.name !== 'NotAllowedError' && e.name !== 'AbortError') toast('Live audio isn\'t supported in this browser – use Chrome or Edge'); }
 }
 function stopLive() {
   if (!live) return;
   try { live.at.stop(); live.ctx.close(); } catch {}
-  live = null; $('#live').classList.remove('live-on'); $('#tap').hidden = false; $('#livetxt').textContent = 'Live audio';
+  live = null; $('#live').classList.remove('live-on'); $('#tap').hidden = canLive; $('#livetxt').textContent = 'Live audio'; showGo(true);
 }
 $('#live').onclick = () => live ? stopLive() : startLive();
 function readLive(now, dt) {
@@ -506,7 +522,7 @@ function frame(now) {
   if (fno % 20 === 0) { paintSprites(); const r = wrap.getBoundingClientRect(); A = { x: r.left + r.width / 2, y: r.top + r.height / 2, s: r.width }; }
   if (!skip) fno++;
   const liveKick = live ? readLive(now, dt) : 0;
-  act += ((live ? Math.min(1, live.lvl * 7) : S.playing ? 1 : 0) - act) * Math.min(1, dt * (live ? 6 : 2));
+  act += ((live ? Math.min(1, live.lvl * 7) : !canLive && S.playing ? 1 : 0) - act) * Math.min(1, dt * (live ? 6 : 2));
   tt += dt * (.2 + act * .8);
   for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) pal[i][j] += (palT[i][j] - pal[i][j]) * Math.min(1, dt * 1.2);
 
@@ -514,12 +530,13 @@ function frame(now) {
   const p = curProg(), bm = 60000 / bpm;
   const clock = beatZero ? now - beatZero : p;
   const bi = Math.floor(clock / bm), ph = (clock / bm) - bi;
-  const kick = live ? liveKick : Math.exp(-ph * 6) * act, snare = (bi & 1 ? Math.exp(-ph * 8) : 0) * act, hat = Math.exp(-(((ph + .5) % 1)) * 11) * act;
+  if (canLive && !live) for (let i = 0; i < N; i++) lv[i] *= .9;
+  const kick = live ? liveKick : canLive ? 0 : Math.exp(-ph * 6) * act, snare = (bi & 1 ? Math.exp(-ph * 8) : 0) * act, hat = Math.exp(-(((ph + .5) % 1)) * 11) * act;
   const swell = .7 + .3 * Math.sin(clock / (bm * 16) * 6.283);
-  if (bi !== lastBeat) { lastBeat = bi; if (!live && act > .5) rip.push({ t: 0, big: bi % 4 === 0 }); }
+  if (bi !== lastBeat) { lastBeat = bi; if (!live && !canLive && act > .5) rip.push({ t: 0, big: bi % 4 === 0 }); }
 
   // spectrum: kick feeds the lows, snare the mids, hats the highs (live mode already filled lv from the real FFT)
-  for (let i = 0; i < N && !live; i++) {
+  for (let i = 0; i < N && !live && !canLive; i++) {
     const f = i / (N - 1), [a, b, c] = sd[i];
     const n = .5 + .5 * Math.sin(tt * a * 3.2 + b) * Math.sin(tt * c * 2.3 + b * 1.7);
     const tgt = act * (.06 + (.95 - f * .55) * .42 * n * swell + kick * Math.max(0, 1 - f * 2.4) * .85 + snare * gauss(f, .42, .14) * .6 + hat * Math.max(0, f - .55) * 1.1);
@@ -645,7 +662,7 @@ async function boot() {
     catch (e) { $('#err').textContent = 'Sign-in failed: ' + e.message; }
     history.replaceState(null, '', REDIRECT);
   }
-  if (store.get('tok')) { $('#player').hidden = false; setPlaying(false); wake(); poll(); wakeUi(); }
+  if (store.get('tok')) { $('#player').hidden = false; setPlaying(false); wake(); poll(); wakeUi(); showGo(!live); }
   else $('#setup').hidden = false;
   size(); requestAnimationFrame(frame);
 }
