@@ -19,6 +19,7 @@ Download **NowPlaying-Setup.exe** from the latest release: https://github.com/lk
 - The installer isn't signed, so Windows may warn: *More info → Run anyway*.
 - **Update:** run a newer `NowPlaying-Setup.exe`. It replaces the installed app in place and keeps your login.
 - **Uninstall:** Settings → Apps → Installed apps → *Now Playing* → Uninstall.
+- **Corner widget:** pick the *Corner widget* look or ••• → Corner widget. The app turns into a small transparent card in the bottom-right corner (drag it anywhere; ••• → On top / Small / Medium / Large / Full player).
 - **Spotify login** opens in your normal browser (Google/Apple login don't work inside app windows). Add `http://127.0.0.1:43821/callback` as a second Redirect URI in the Spotify dashboard.
 - The source is in `desktop/` (Electron). GitHub Actions builds a new installer whenever `desktop/` changes.
 

@@ -1,6 +1,6 @@
 // Now Playing for Windows: a window around the web app that can hear the PC's own sound.
 // The page lives on Vercel, so every update to index.html reaches the app without reinstalling.
-const { app, BrowserWindow, session, desktopCapturer, shell, Menu, ipcMain } = require('electron');
+const { app, BrowserWindow, session, desktopCapturer, shell, Menu, ipcMain, screen } = require('electron');
 const http = require('http');
 const crypto = require('crypto');
 const path = require('path');
@@ -76,9 +76,30 @@ function systemLogin() {
   setTimeout(() => { if (loginServer === server) { server.close(); loginServer = null; } }, 10 * 60 * 1000);
 }
 
-function create() {
+/* ---------- the two windows: the full player and the corner widget ---------- */
+const WSIZES = { small: [380, 124], medium: [460, 150], large: [580, 188] };
+const widgetFile = () => path.join(app.getPath('userData'), 'widget.json');
+function loadWidget() { try { return JSON.parse(fs.readFileSync(widgetFile(), 'utf8')); } catch { return { size: 'medium', onTop: false }; } }
+function saveWidget(o) { try { fs.writeFileSync(widgetFile(), JSON.stringify(o)); } catch {} }
+let kind = 'main';
+
+function wire(w) {
+  // Start live audio by itself once the player is loaded (a trusted call counts as the user's click)
+  w.webContents.on('did-finish-load', () => {
+    if (!w.webContents.getURL().startsWith(ORIGIN)) return;
+    setTimeout(() => { if (!w.isDestroyed()) w.webContents.executeJavaScript('window.npAutoLive && window.npAutoLive()', true).catch(() => {}); }, 800);
+  });
+  w.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
+  w.webContents.on('will-navigate', (e, url) => {
+    // the page asks for a login → do it in the normal browser instead of this window
+    if (url.startsWith(ORIGIN + '/app-login') || url.startsWith('https://accounts.spotify.com/authorize')) { e.preventDefault(); systemLogin(); return; }
+    if (!INSIDE.some(o => url.startsWith(o))) { e.preventDefault(); shell.openExternal(url); }
+  });
+}
+
+function createMain() {
   const st = loadState();
-  win = new BrowserWindow({
+  const w = new BrowserWindow({
     x: st.x, y: st.y, width: st.width || 1280, height: st.height || 760,
     minWidth: 380, minHeight: 560,
     backgroundColor: '#000000',
@@ -87,48 +108,77 @@ function create() {
     // no title bar and no window buttons: just the player, with Windows 11's rounded corners
     frame: false,
     roundedCorners: true,
+    show: false,
     webPreferences: { contextIsolation: true, sandbox: true, backgroundThrottling: false, preload: path.join(__dirname, 'preload.js') }
   });
-  if (st.maximized) win.maximize();
-  Menu.setApplicationMenu(null);
+  if (st.maximized) w.maximize();
+  wire(w);
+  w.on('close', () => { if (w === win) saveState(); });
+  w.once('ready-to-show', () => w.show());
+  w.loadURL(APP_URL);
+  return w;
+}
 
+function createWidget() {
+  const ws = loadWidget(), [ww, wh] = WSIZES[ws.size] || WSIZES.medium;
+  const area = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
+  // bottom-right corner unless the widget was moved before (and that spot is still on a screen)
+  let x = area.x + area.width - ww - 16, y = area.y + area.height - wh - 16;
+  if (ws.x != null && screen.getAllDisplays().some(d => { const a = d.workArea; return ws.x >= a.x && ws.y >= a.y && ws.x + ww <= a.x + a.width && ws.y + wh <= a.y + a.height; })) { x = ws.x; y = ws.y; }
+  const w = new BrowserWindow({
+    x, y, width: ww, height: wh,
+    frame: false, transparent: true, resizable: false, maximizable: false, fullscreenable: false,
+    hasShadow: false, roundedCorners: false, backgroundColor: '#00000000',
+    alwaysOnTop: !!ws.onTop, title: 'Now Playing', icon: path.join(__dirname, 'icon.png'), show: false,
+    webPreferences: { contextIsolation: true, sandbox: true, backgroundThrottling: false, preload: path.join(__dirname, 'preload.js') }
+  });
+  wire(w);
+  w.on('moved', () => { const b = w.getBounds(); saveWidget({ ...loadWidget(), x: b.x, y: b.y }); });
+  w.once('ready-to-show', () => w.show());
+  w.loadURL(APP_URL + '#widget');
+  return w;
+}
+
+function switchTo(next) {
+  if (next === kind && win && !win.isDestroyed()) return;
+  const old = win;
+  if (old && !old.isDestroyed() && kind === 'main') saveState();
+  kind = next;
+  win = next === 'widget' ? createWidget() : createMain();
+  win.once('ready-to-show', () => { if (old && !old.isDestroyed()) old.destroy(); });
+}
+
+function create() {
+  Menu.setApplicationMenu(null);
   // Live audio without the share picker: hand the page the screen plus Windows' loopback sound.
   // The video track is stopped by the page right away; only the sound is analysed.
   session.defaultSession.setDisplayMediaRequestHandler(async (_req, callback) => {
     try {
-      const [screen] = await desktopCapturer.getSources({ types: ['screen'] });
-      callback({ video: screen, audio: 'loopback' });
+      const [scr] = await desktopCapturer.getSources({ types: ['screen'] });
+      callback({ video: scr, audio: 'loopback' });
     } catch {
       callback({});
     }
   }, { useSystemPicker: false });
-
-  // Start live audio by itself once the player is loaded (a trusted call counts as the user's click)
-  win.webContents.on('did-finish-load', () => {
-    if (!win.webContents.getURL().startsWith(ORIGIN)) return;
-    setTimeout(() => {
-      win.webContents.executeJavaScript('window.npAutoLive && window.npAutoLive()', true).catch(() => {});
-    }, 800);
-  });
-
-  win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
-  win.webContents.on('will-navigate', (e, url) => {
-    // the page asks for a login → do it in the normal browser instead of this window
-    if (url.startsWith(ORIGIN + '/app-login') || url.startsWith('https://accounts.spotify.com/authorize')) { e.preventDefault(); systemLogin(); return; }
-    if (!INSIDE.some(o => url.startsWith(o))) { e.preventDefault(); shell.openExternal(url); }
-  });
-
-  win.on('close', saveState);
-  win.loadURL(APP_URL);
+  win = createMain();
 }
 
 // window buttons live in the player's ••• menu now
-ipcMain.on('win', (_e, what) => {
+ipcMain.on('win', (_e, what, arg) => {
   if (!win || win.isDestroyed()) return;
   if (what === 'min') win.minimize();
   else if (what === 'max') win.isMaximized() ? win.unmaximize() : win.maximize();
   else if (what === 'close') win.close();
+  else if (what === 'widget') switchTo(arg ? 'widget' : 'main');
+  else if (what === 'ontop' && kind === 'widget') { const o = loadWidget(); o.onTop = !o.onTop; saveWidget(o); win.setAlwaysOnTop(o.onTop); }
+  else if (what === 'wsize' && kind === 'widget' && WSIZES[arg]) {
+    const o = loadWidget(), [ow, oh] = WSIZES[o.size] || WSIZES.medium, [nw, nh] = WSIZES[arg], b = win.getBounds();
+    o.size = arg; saveWidget(o);
+    // grow and shrink from the bottom-right corner so it stays docked
+    win.setBounds({ x: b.x + ow - nw, y: b.y + oh - nh, width: nw, height: nh });
+  }
 });
+ipcMain.handle('widget-state', () => loadWidget());
 
 app.on('second-instance', () => {
   if (!win) return;
