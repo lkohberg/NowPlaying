@@ -342,6 +342,7 @@ input[type=color]{width:100%;height:44px;border:0;border-radius:10px;background:
 .intro h2{font:700 30px/1.1 var(--font,-apple-system,system-ui,sans-serif);margin:4px 0 10px;letter-spacing:-.5px}
 .intro p{color:var(--dim);font-size:15.5px;margin:0 0 10px}
 .links{display:flex;flex-direction:column;gap:8px;margin:8px 6px 20px}
+.links #moretg{background:rgba(255,255,255,.14)}
 .links button{min-height:46px;border-radius:14px;background:rgba(255,255,255,.08);font-weight:600}
 .dots{display:flex;gap:6px;justify-content:center;padding:0 0 2px}.dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.25)}.dots i.on{background:#fff;width:18px;border-radius:3px}
 </style>
@@ -760,13 +761,16 @@ const CTL = {
   saver: { t: 'toggle', label: 'Power saver', hint: '30 fps and fewer effects, for laptops on battery' }
 };
 function pct(v) { return Math.round(v * 100) + '%'; }
-const GROUPS = [['Looks', ['preset']], ['Colours', ['theme', 'accent', 'tcolor']], ['Background', ['bg', 'bgbright', 'bgmotion', 'grain']],
-  ['Visualizer', ['cover', 'block', 'ring', 'intensity', 'vizh', 'bars', 'spin']], ['Cover', ['shape', 'radius', 'artk', 'glow', 'reflect', 'tilt']],
-  ['Text', ['font', 'tweight', 'tcase', 'titlek', 'talign', 'showalbum']], ['Layout', ['layout', 'size', 'hpos', 'vpos', 'gapk', 'scale', 'card']],
-  ['Controls', ['controls', 'progress', 'hide', 'showdevice']], ['Clock', ['clock', 'clockpos', 'clock24', 'clocksec', 'clockdate']],
-  ['Effects', ['particles', 'partk', 'rings', 'dimpause', 'saver']]];
-const STEPS = [null, ['Start from a look', ['preset']], ['Pick your colours', ['theme', 'accent', 'bg']], ['How it moves', ['cover', 'block', 'ring', 'intensity', 'particles']],
-  ['Make it fit', ['layout', 'size', 'artk', 'font', 'talign']], ['Finishing touches', ['clock', 'reflect', 'tilt', 'card', 'hide', 'saver']]];
+// main settings: the design choices; MORE: fine-tuning for people who want every knob
+const GROUPS = [['Looks', ['preset']], ['Colours', ['theme', 'accent', 'bg']], ['Visualizer', ['cover', 'block', 'ring', 'intensity']],
+  ['Cover', ['shape', 'artk', 'glow']], ['Text & layout', ['font', 'talign', 'layout']], ['Extras', ['clock', 'particles', 'controls', 'saver']]];
+const MORE = [['Colours & background', ['tcolor', 'bgbright', 'bgmotion', 'grain']], ['Visualizer', ['vizh', 'bars', 'spin', 'rings']],
+  ['Cover', ['radius', 'reflect', 'tilt']], ['Text', ['tweight', 'tcase', 'titlek', 'showalbum']],
+  ['Size & position', ['size', 'hpos', 'vpos', 'gapk', 'scale', 'card']], ['Controls', ['progress', 'hide', 'showdevice']],
+  ['Clock', ['clockpos', 'clock24', 'clocksec', 'clockdate']], ['Effects', ['partk', 'dimpause']]];
+const STEPS = [null, ['Start from a look', ['preset']], ['Pick your colours', ['theme', 'accent', 'bg']], ['How it moves', ['cover', 'block', 'ring', 'intensity']],
+  ['Make it fit', ['shape', 'artk', 'layout', 'font', 'talign']], ['Finishing touches', ['clock', 'particles', 'glow', 'controls', 'saver']]];
+let showMore = store.get('showMore', false);
 
 function applyCfg() {
   const de = document.documentElement;
@@ -835,8 +839,11 @@ function renderSet() {
     $('#wnext').textContent = wizStep === 0 ? 'Start' : wizStep === STEPS.length - 1 ? 'Done' : 'Next';
   } else {
     $('#settitle').textContent = 'Settings'; $('#setfoot').hidden = true;
-    body.innerHTML = `<nav class="snav">${GROUPS.map(([g], i) => `<button data-g="${i}">${g}</button>`).join('')}</nav>` +
-      GROUPS.map(([g, keys], i) => `<div class="grp" id="g-${i}"><h4>${g}</h4>${keys.map(ctlHtml).join('')}</div>`).join('') +
+    const grp = (list, pre) => list.map(([g, keys], i) => { const inner = keys.map(ctlHtml).join(''); return inner ? `<div class="grp" id="g-${pre}${i}"><h4>${g}</h4>${inner}</div>` : ''; }).join('');
+    body.innerHTML = `<nav class="snav">${GROUPS.map(([g], i) => `<button data-g="${i}">${g}</button>`).join('')}<button data-g="more">More options</button></nav>` +
+      grp(GROUPS, '') +
+      `<div class="links"><button id="moretg" aria-expanded="${showMore}">${showMore ? 'Hide more options' : 'More options…'}</button></div>` +
+      (showMore ? `<div id="g-more"></div>` + grp(MORE, 'm') : '') +
       `<div class="links"><button id="rewiz">Run the setup again</button><button id="resetlook">Reset “${esc((PRESETS.find(x => x[0] === (cfg.preset || 'classic')) || PRESETS[0])[1])}” to its start</button><button id="resetcfg">Reset everything to defaults</button></div>`;
     $('#rewiz').onclick = () => openSet(0);
     $('#resetlook').onclick = () => {
@@ -846,7 +853,11 @@ function renderSet() {
     $('#resetcfg').onclick = () => { Object.keys(looks).forEach(k => delete looks[k]); Object.assign(cfg, DEF, { preset: 'classic' }); saveCfg(); applyCfg(); renderSet(); toast('Back to defaults'); };
   }
   body.scrollTop = keep;
-  body.querySelectorAll('[data-g]').forEach(b => b.onclick = () => $('#g-' + b.dataset.g).scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  body.querySelectorAll('[data-g]').forEach(b => b.onclick = () => {
+    if (b.dataset.g === 'more' && !showMore) { showMore = true; store.set('showMore', true); renderSet(); }
+    const el = document.querySelector(b.dataset.g === 'more' ? '#moretg' : '#g-' + b.dataset.g); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  const mt = $('#moretg'); if (mt) mt.onclick = () => { showMore = !showMore; store.set('showMore', showMore); renderSet(); if (showMore) setTimeout(() => $('#moretg').scrollIntoView({ behavior: 'smooth', block: 'start' }), 30); };
   body.querySelectorAll('[data-t=preset]').forEach(b => b.onclick = () => {
     const p = PRESETS.find(x => x[0] === b.dataset.v); if (!p) return;
     // back to a look you used before: exactly how you left it; a new look: its starting point
@@ -1229,22 +1240,43 @@ function drawFx(dt, kick) {
   // spectrum ring around the cover (record, round or square: on a square it grows out from behind the cover)
   if (ringOn() && act > .01) {
     const round = cfg.cover === 'vinyl' || cfg.shape === 'circle';
-    const M = 72, r0 = A.s * scl / 2 * (round ? 1 : .92) + (round ? 8 : 0);
+    // round covers get a circle of bars; square and rounded covers a ring that follows their outline
+    const half = A.s * scl / 2, gapR = 8, M = round ? 72 : 88;
+    const rc = round ? 0 : Math.min(half, (cfg.shape === 'square' ? 3 : cfg.radius) * scl) + gapR, h0 = half + gapR;
+    const pts = [];
+    for (let i = 0; i < M; i++) pts.push(round ? (() => { const a2 = -Math.PI / 2 + i / M * 6.2832, c = Math.cos(a2), s2 = Math.sin(a2); return [c * h0, s2 * h0, c, s2]; })() : perim(i / M, h0, rc));
     fc.lineCap = 'round';
     for (let pass = 0; pass < 2; pass++) {
       fc.lineWidth = pass ? 3 : 9;
       for (let i = 0; i < M; i++) {
         const band = i < M / 2 ? i : M - 1 - i, v = lv[Math.round(band / (M / 2 - 1) * (N - 1) * .85)];
-        const ang = -Math.PI / 2 + i / M * 6.2832, len = 4 + v * A.s * .2;
-        const c = Math.cos(ang), s = Math.sin(ang);
+        const len = 4 + v * A.s * (round ? .2 : .13), [px, py, nx, ny] = pts[i];
         fc.strokeStyle = pass ? rgb(lite(pal[i % 2 ? 1 : 2], .55), .95) : rgb(pal[i % 2 ? 1 : 2], .18);
-        fc.beginPath(); fc.moveTo(A.x + c * r0, A.y + s * r0); fc.lineTo(A.x + c * (r0 + len), A.y + s * (r0 + len)); fc.stroke();
+        fc.beginPath(); fc.moveTo(A.x + px, A.y + py); fc.lineTo(A.x + px + nx * len, A.y + py + ny * len); fc.stroke();
       }
     }
   }
   fc.globalCompositeOperation = 'source-over';
 }
 
+// a point on a rounded square's outline (u: 0..1 clockwise from top centre) and its outward direction
+function perim(u, h, rc) {
+  const S = 2 * (h - rc), A4 = Math.PI / 2 * rc, P = 4 * S + 4 * A4;
+  let d = (u * P + S / 2) % P; // start at the top centre
+  const seg = [[S, 'top'], [A4, 'tr'], [S, 'right'], [A4, 'br'], [S, 'bottom'], [A4, 'bl'], [S, 'left'], [A4, 'tl']];
+  for (const [l, k] of seg) {
+    if (d <= l || k === 'tl') {
+      const f = l ? d / l : 0, e = h - rc;
+      if (k === 'top') return [-e + f * S, -h, 0, -1];
+      if (k === 'right') return [h, -e + f * S, 1, 0];
+      if (k === 'bottom') return [e - f * S, h, 0, 1];
+      if (k === 'left') return [-h, e - f * S, -1, 0];
+      const base = { tr: [-Math.PI / 2, e, -e], br: [0, e, e], bl: [Math.PI / 2, -e, e], tl: [Math.PI, -e, -e] }[k], a2 = base[0] + f * Math.PI / 2;
+      const c = Math.cos(a2), s2 = Math.sin(a2); return [base[1] + c * rc, base[2] + s2 * rc, c, s2];
+    }
+    d -= l;
+  }
+}
 function drawViz(kick) {
   if (!VW || cfg.block === 'lyrics' || cfg.block === 'none') return;
   vc.setTransform(dpr * zCur, 0, 0, dpr * zCur, 0, 0); vc.clearRect(0, 0, VW, VH);
