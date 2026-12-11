@@ -395,7 +395,11 @@ const cfg = Object.assign({}, DEF, store.get('cfg', {}));
   if (old && !(store.get('cfg') || {}).block) Object.assign(cfg, { halo: { cover: 'flat', block: 'bars' }, vinyl: { cover: 'vinyl', block: 'wave' }, aura: { cover: 'flat', block: 'aura' }, lyrics: { cover: 'flat', block: 'lyrics' } }[old] || {});
   delete cfg.style; }
 const ringOn = () => cfg.ring === 'on' || (cfg.ring === 'auto' && (cfg.cover === 'vinyl' || cfg.shape === 'circle'));
-const saveCfg = () => store.set('cfg', cfg);
+// every look remembers its own adjustments; Classic is simply the user's own settings
+const looks = store.get('looks', {});
+const snap = () => { const o = Object.assign({}, cfg); delete o.preset; return o; };
+const saveCfg = () => { store.set('cfg', cfg); looks[cfg.preset || 'classic'] = snap(); store.set('looks', looks); };
+if (!looks[cfg.preset || 'classic']) saveCfg();
 let setOpen = false, wizStep = -1, booted = false;
 let toastT;
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2400); }
@@ -695,7 +699,7 @@ const FONTS = {
   round: ['Nunito', 'Nunito:wght@200;400;600;700;800']
 };
 const PRESETS = [
-  ['classic', 'Classic', 'Album colours on a living cover', {}],
+  ['classic', 'Classic', 'Your own settings, as you left them', {}],
   ['minimal', 'Minimal desk', 'Black, quiet, a clock on top', { theme: 'mono', bg: 'solid', layout: 'min', controls: 'hover', clock: true, particles: false, rings: false, grain: false, glow: false, shape: 'square', font: 'grotesk', tweight: 'regular', talign: 'center' }],
   ['neon', 'Neon club', 'Loud colours, big reaction', { theme: 'neon', bg: 'gradient', block: 'aura', intensity: 1.4, partk: 2.2, tweight: 'black', tcase: 'upper', tcolor: 'tint', font: 'grotesk', bgmotion: 'fast' }],
   ['vinyl', 'Vinyl lounge', 'Warm and slow, a spinning record', { cover: 'vinyl', block: 'wave', spin: 6, font: 'serif', bgmotion: 'slow', partk: .6, card: true }],
@@ -706,7 +710,7 @@ const PRESETS = [
   ['gallery', 'Gallery', 'A huge cover and nothing else', { layout: 'min', controls: 'hover', shape: 'square', reflect: true, tilt: true, particles: false, rings: false, talign: 'center', vizh: .6 }]
 ];
 const CTL = {
-  preset: { t: 'preset', label: 'Start from a look', hint: 'A starting point – change anything afterwards' },
+  preset: { t: 'preset', label: 'Looks', hint: 'Each look remembers your changes – switch freely and come back' },
   theme: { t: 'swatch', label: 'Colours', hint: 'Album colours change with every song' },
   accent: { t: 'color', label: 'Your colour', when: () => cfg.theme === 'custom' },
   tcolor: { t: 'seg', label: 'Title colour', opts: [['white', 'White'], ['tint', 'Tinted']] },
@@ -833,15 +837,20 @@ function renderSet() {
     $('#settitle').textContent = 'Settings'; $('#setfoot').hidden = true;
     body.innerHTML = `<nav class="snav">${GROUPS.map(([g], i) => `<button data-g="${i}">${g}</button>`).join('')}</nav>` +
       GROUPS.map(([g, keys], i) => `<div class="grp" id="g-${i}"><h4>${g}</h4>${keys.map(ctlHtml).join('')}</div>`).join('') +
-      '<div class="links"><button id="rewiz">Run the setup again</button><button id="resetcfg">Reset to defaults</button></div>';
+      `<div class="links"><button id="rewiz">Run the setup again</button><button id="resetlook">Reset “${esc((PRESETS.find(x => x[0] === (cfg.preset || 'classic')) || PRESETS[0])[1])}” to its start</button><button id="resetcfg">Reset everything to defaults</button></div>`;
     $('#rewiz').onclick = () => openSet(0);
-    $('#resetcfg').onclick = () => { Object.assign(cfg, DEF, { preset: 'classic' }); saveCfg(); applyCfg(); renderSet(); toast('Back to defaults'); };
+    $('#resetlook').onclick = () => {
+      const p = PRESETS.find(x => x[0] === (cfg.preset || 'classic')) || PRESETS[0];
+      Object.assign(cfg, DEF, { accent: cfg.accent }, p[3], { preset: p[0] }); saveCfg(); applyCfg(); renderSet(); toast(p[1] + ' reset');
+    };
+    $('#resetcfg').onclick = () => { Object.keys(looks).forEach(k => delete looks[k]); Object.assign(cfg, DEF, { preset: 'classic' }); saveCfg(); applyCfg(); renderSet(); toast('Back to defaults'); };
   }
   body.scrollTop = keep;
   body.querySelectorAll('[data-g]').forEach(b => b.onclick = () => $('#g-' + b.dataset.g).scrollIntoView({ behavior: 'smooth', block: 'start' }));
   body.querySelectorAll('[data-t=preset]').forEach(b => b.onclick = () => {
     const p = PRESETS.find(x => x[0] === b.dataset.v); if (!p) return;
-    Object.assign(cfg, DEF, { accent: cfg.accent }, p[3], { preset: p[0] }); saveCfg(); applyCfg(); renderSet(); toast(p[1]);
+    // back to a look you used before: exactly how you left it; a new look: its starting point
+    Object.assign(cfg, DEF, { accent: cfg.accent }, looks[p[0]] || p[3], { preset: p[0] }); saveCfg(); applyCfg(); renderSet(); toast(p[1]);
   });
   body.querySelectorAll('[data-t=toggle]').forEach(b => b.onclick = () => setCfg(b.dataset.k, !cfg[b.dataset.k]));
   body.querySelectorAll('[data-t=seg]').forEach(b => b.onclick = () => { const k = b.dataset.k, v = b.dataset.v; setCfg(k, typeof DEF[k] === 'number' ? +v : v); });
