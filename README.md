@@ -27,17 +27,17 @@ Download **NowPlaying-Setup.exe** from the latest release: https://github.com/lk
 Open the same URL in Chrome or Edge on Windows. It uses the same Spotify app, so no extra setup.
 
 - **Live audio:** click **Live audio** (or press `L`). Choose **Entire screen** and switch on **Also share system audio**. The visuals then react to the real sound (FFT spectrum, beat detection, live BPM). Nothing is recorded or sent anywhere.
-- **Shortcuts:** `Space` play/pause, `←` `→` skip, `F` fullscreen, `L` live audio, `1` `2` `3` styles.
+- **Shortcuts:** `Space` play/pause, `←` `→` skip, `F` fullscreen, `L` live audio, `1`–`5` bars/wave/aura/lyrics/nothing, `V` vinyl record, `P` playlists, `S` settings.
 - **As an app:** Edge → ⋯ → Apps → *Install this site as an app* (Chrome: ⋮ → Cast, save and share → *Install page as app*).
 
 ## Make it yours
 
 On first launch a short setup walks through colours, background, visualizer, layout and extras, with every change showing live. Later: gear icon or `S`.
 
-- **Looks (presets):** Classic, Minimal desk, Neon club, Vinyl lounge, OLED night, Karaoke, Corner widget, Gallery
+- **Looks (presets):** Classic, Minimal desk, Neon club, Vinyl lounge, Record & lyrics, OLED night, Karaoke, Corner widget, Gallery
 - **Colours:** album cover, Mono, Neon, Sunset, Ocean, Forest, Sakura, Ember, Ice or your own colour; white or tinted title
 - **Background:** living cover, gradient, pure black; brightness; motion (still/slow/normal/fast); film grain
-- **Visualizer:** Halo, Vinyl, Aura, Lyrics; reaction strength, height, number of bars, record speed
+- **Visualizer:** cover as album art or vinyl record × under the title Bars / Wave / Aura / Lyrics / Nothing × spectrum ring on/off/auto – every combination works; reaction strength, height, number of bars, record speed
 - **Cover:** rounded/square/round, corner roundness, size, glow, reflection, 3D tilt
 - **Text:** font, weight, UPPERCASE, title size, left/centred, album name
 - **Layout:** auto/stacked/side by side/minimal, overall size (widget), horizontal + vertical position, spacing, text size, glass card
@@ -49,7 +49,7 @@ The layout is measured from the visible window, so it stays centred on phones, l
 
 ## Lyrics
 
-Pick **Lyrics** as the style (or press `4`). Time-synced lyrics come from [LRCLIB](https://lrclib.net), a free, open lyrics database, and follow Spotify's position. Tap a line to jump there (Premium). Songs without synced lyrics show the plain text to scroll; songs LRCLIB doesn't know show a short note.
+Pick **Lyrics** under the title (or press `4`); it works with the vinyl record too. Time-synced lyrics come from [LRCLIB](https://lrclib.net), a free, open lyrics database, and follow Spotify's position. Tap a line to jump there (Premium). Songs without synced lyrics show the plain text to scroll; songs LRCLIB doesn't know show a short note.
 
 ## Playlists
 

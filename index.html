@@ -112,7 +112,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:12p
 /* lyrics block: replaces the visualizer strip, current line big and bright, the rest fading out */
 #lyr{display:none;position:relative;width:100%;height:calc(210px * var(--vizk,1));margin:14px 0 6px;overflow:hidden;
   -webkit-mask:linear-gradient(180deg,transparent,#000 22%,#000 70%,transparent);mask:linear-gradient(180deg,transparent,#000 22%,#000 70%,transparent)}
-.m-lyrics #lyr{display:block}.m-lyrics #viz{display:none}
+.m-lyrics #lyr{display:block}.m-lyrics #viz,.m-none #viz{display:none}
 .L-side #lyr{height:calc(300px * var(--vizk,1));margin:18px 0 8px}.L-min #lyr{height:calc(170px * var(--vizk,1))}
 #lyrin{position:absolute;left:0;right:0;top:0;transition:transform .6s cubic-bezier(.25,1,.35,1);will-change:transform}
 #lyrin p{margin:0;padding:6px 0;font-size:22px;line-height:1.22;font-weight:700;letter-spacing:-.2px;color:rgba(255,255,255,.3);
@@ -160,6 +160,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:12p
 .seg button[aria-pressed=true]{background:rgba(255,255,255,.3);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .pill{font-size:13px;font-weight:700;padding:7px 13px;border-radius:18px;background:var(--glass);min-height:36px;display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums;white-space:nowrap;transition:transform .1s}
 .pill:active{transform:scale(.9)}
+.pill.vin[aria-pressed=true]{background:rgba(255,255,255,.3)}
 .pill i{width:7px;height:7px;border-radius:50%;background:#fff;opacity:.3;font-style:normal}
 #device{font-size:12px;color:var(--dim);text-align:center;margin-top:12px;display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;overflow:hidden}
 #device svg{width:13px;height:13px;fill:#1ed760;flex:none}
@@ -226,12 +227,13 @@ body,#title,#clock,.sheet h3{font-family:var(--font,-apple-system,BlinkMacSystem
         <button id="next" aria-label="Next"><svg viewBox="0 0 48 48"><path d="M26 24 8 35V13zm18 0L26 35V13z"/></svg></button>
       </div>
       <div class="foot">
-        <div class="seg" role="group" aria-label="Visual style">
-          <button data-m="halo" aria-pressed="true">Halo</button>
-          <button data-m="vinyl" aria-pressed="false">Vinyl</button>
+        <div class="seg" role="group" aria-label="What shows under the title">
+          <button data-m="bars" aria-pressed="true">Bars</button>
+          <button data-m="wave" aria-pressed="false">Wave</button>
           <button data-m="aura" aria-pressed="false">Aura</button>
           <button data-m="lyrics" aria-pressed="false">Lyrics</button>
         </div>
+        <button class="pill vin" id="vinylbtn" aria-pressed="false" aria-label="Show the cover as a vinyl record (V)"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm0 4.6a2.4 2.4 0 1 1 0 4.8 2.4 2.4 0 0 1 0-4.8zM8 7.2a.8.8 0 1 0 0 1.6.8.8 0 0 0 0-1.6z"/></svg>Vinyl</button>
         <button class="pill" id="tap" aria-label="Tap along to the beat to set tempo"><i id="dot"></i><span id="bpm">120</span> BPM</button>
         <button class="pill" id="live" hidden aria-label="React to the real sound of this computer (L)"><i></i><span id="livetxt">Live audio</span></button>
       </div>
@@ -376,7 +378,7 @@ const store = {
   del(k) { try { localStorage.removeItem('np_' + k); } catch {} }
 };
 /* ---------- settings: everything the look is made of ---------- */
-const DEF = { theme: 'album', accent: '#7c5cff', bg: 'living', style: store.get('mode2', 'halo'), intensity: 1, layout: 'auto', shape: 'rounded',
+const DEF = { theme: 'album', accent: '#7c5cff', bg: 'living', cover: 'flat', block: 'bars', ring: 'auto', intensity: 1, layout: 'auto', shape: 'rounded',
   artk: 1, scale: 1, font: 'system', particles: true, grain: true, rings: true, glow: true, clock: false, hide: 5, saver: false,
   // sizing and position
   size: 1, hpos: 'center', vpos: 'center', gapk: 1, talign: 'left', card: false,
@@ -388,6 +390,11 @@ const DEF = { theme: 'album', accent: '#7c5cff', bg: 'living', style: store.get(
   vizh: 1, bars: 34, bgbright: 1, bgmotion: 'normal', controls: 'full', progress: 'thin', showdevice: true,
   clockpos: 'top', clock24: 'auto', clocksec: false, clockdate: true, partk: 1, dimpause: true, preset: 'classic' };
 const cfg = Object.assign({}, DEF, store.get('cfg', {}));
+// older versions had one combined "style" – split it into cover + block
+{ const old = cfg.style || (!store.get('cfg') && store.get('mode2'));
+  if (old && !(store.get('cfg') || {}).block) Object.assign(cfg, { halo: { cover: 'flat', block: 'bars' }, vinyl: { cover: 'vinyl', block: 'wave' }, aura: { cover: 'flat', block: 'aura' }, lyrics: { cover: 'flat', block: 'lyrics' } }[old] || {});
+  delete cfg.style; }
+const ringOn = () => cfg.ring === 'on' || (cfg.ring === 'auto' && (cfg.cover === 'vinyl' || cfg.shape === 'circle'));
 const saveCfg = () => store.set('cfg', cfg);
 let setOpen = false, wizStep = -1, booted = false;
 let toastT;
@@ -444,7 +451,7 @@ function apply(d) {
   S.playing = d.is_playing; S.prog = d.progress_ms || 0; S.dur = item.duration_ms || 1; S.at = performance.now();
   setPlaying(S.playing);
   if (item.id !== S.id) {
-    S.item = item; if (mode === 'lyrics') setTimeout(ensureLyrics, 0);
+    S.item = item; if (cfg.block === 'lyrics') setTimeout(ensureLyrics, 0);
     S.id = item.id;
     setTitle(item.name);
     $('#artist').textContent = item.artists ? item.artists.map(a => a.name).join(', ') : (item.show ? item.show.name : '');
@@ -577,10 +584,19 @@ $('#tap').onclick = () => {
 };
 
 /* ---------- style ---------- */
-let mode = cfg.style;
-function setMode(m) { mode = m; store.set('mode2', m); cfg.style = m; saveCfg(); if (setOpen) renderSet(); $('.artwrap').classList.toggle('vinyl', m === 'vinyl'); document.documentElement.classList.toggle('m-lyrics', m === 'lyrics'); if (booted) { if (m === 'lyrics') ensureLyrics(); size(); } document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m)); }
-document.querySelectorAll('.seg button').forEach(b => b.onclick = () => setMode(b.dataset.m));
-setMode(mode);
+function applyLook() {
+  const de = document.documentElement;
+  $('.artwrap').classList.toggle('vinyl', cfg.cover === 'vinyl');
+  de.classList.toggle('m-lyrics', cfg.block === 'lyrics'); de.classList.toggle('m-none', cfg.block === 'none');
+  document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === cfg.block));
+  $('#vinylbtn').setAttribute('aria-pressed', cfg.cover === 'vinyl');
+  if (booted) { if (cfg.block === 'lyrics') ensureLyrics(); size(); }
+}
+function setBlock(b) { cfg.block = b; saveCfg(); applyLook(); if (setOpen) renderSet(); }
+function setCover(c) { cfg.cover = c; saveCfg(); applyLook(); if (setOpen) renderSet(); }
+document.querySelectorAll('.seg button').forEach(b => b.onclick = () => setBlock(b.dataset.m));
+$('#vinylbtn').onclick = () => setCover(cfg.cover === 'vinyl' ? 'flat' : 'vinyl');
+applyLook();
 
 /* ---------- your playlists: browse and play ---------- */
 const NOTE = '<svg viewBox="0 0 24 24"><path d="M12 3v10.6A4 4 0 1 0 14 17V7h4V3z"/></svg>';
@@ -681,10 +697,11 @@ const FONTS = {
 const PRESETS = [
   ['classic', 'Classic', 'Album colours on a living cover', {}],
   ['minimal', 'Minimal desk', 'Black, quiet, a clock on top', { theme: 'mono', bg: 'solid', layout: 'min', controls: 'hover', clock: true, particles: false, rings: false, grain: false, glow: false, shape: 'square', font: 'grotesk', tweight: 'regular', talign: 'center' }],
-  ['neon', 'Neon club', 'Loud colours, big reaction', { theme: 'neon', bg: 'gradient', style: 'aura', intensity: 1.4, partk: 2.2, tweight: 'black', tcase: 'upper', tcolor: 'tint', font: 'grotesk', bgmotion: 'fast' }],
-  ['vinyl', 'Vinyl lounge', 'Warm and slow, a spinning record', { style: 'vinyl', spin: 6, font: 'serif', bgmotion: 'slow', partk: .6, card: true }],
+  ['neon', 'Neon club', 'Loud colours, big reaction', { theme: 'neon', bg: 'gradient', block: 'aura', intensity: 1.4, partk: 2.2, tweight: 'black', tcase: 'upper', tcolor: 'tint', font: 'grotesk', bgmotion: 'fast' }],
+  ['vinyl', 'Vinyl lounge', 'Warm and slow, a spinning record', { cover: 'vinyl', block: 'wave', spin: 6, font: 'serif', bgmotion: 'slow', partk: .6, card: true }],
   ['oled', 'OLED night', 'Pure black, a huge faint clock', { theme: 'mono', bg: 'solid', clock: true, clockpos: 'behind', glow: false, particles: false, grain: false, rings: false, tweight: 'regular', layout: 'min', artk: .62, controls: 'hover', talign: 'center' }],
-  ['karaoke', 'Karaoke', 'Big synced lyrics', { style: 'lyrics', layout: 'side', vizh: 1.5, artk: .8, titlek: .9, card: true }],
+  ['recordlyrics', 'Record & lyrics', 'A spinning record with synced lyrics', { cover: 'vinyl', block: 'lyrics', ring: 'on', layout: 'side', font: 'serif', card: true, spin: 6 }],
+  ['karaoke', 'Karaoke', 'Big synced lyrics', { block: 'lyrics', layout: 'side', vizh: 1.5, artk: .8, titlek: .9, card: true }],
   ['widget', 'Corner widget', 'A small player in a corner', { size: .45, hpos: 'right', vpos: 'bottom', layout: 'side', controls: 'compact', card: true, particles: false, rings: false }],
   ['gallery', 'Gallery', 'A huge cover and nothing else', { layout: 'min', controls: 'hover', shape: 'square', reflect: true, tilt: true, particles: false, rings: false, talign: 'center', vizh: .6 }]
 ];
@@ -696,11 +713,13 @@ const CTL = {
   bg: { t: 'seg', label: 'Background', opts: [['living', 'Living cover'], ['gradient', 'Gradient'], ['solid', 'Pure black']] },
   bgbright: { t: 'range', label: 'Background brightness', min: .4, max: 1.6, step: .05, fmt: pct, when: () => cfg.bg !== 'solid' },
   bgmotion: { t: 'seg', label: 'Background motion', opts: [['still', 'Still'], ['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']], when: () => cfg.bg === 'living' },
-  style: { t: 'seg', label: 'Visualizer', hint: 'Lyrics shows synced lyrics where the visualizer would be', opts: [['halo', 'Halo'], ['vinyl', 'Vinyl'], ['aura', 'Aura'], ['lyrics', 'Lyrics']] },
+  cover: { t: 'seg', label: 'Cover', opts: [['flat', 'Album cover'], ['vinyl', 'Vinyl record']] },
+  block: { t: 'seg', label: 'Under the title', hint: 'Combine any of these with the record or the ring', opts: [['bars', 'Bars'], ['wave', 'Wave'], ['aura', 'Aura'], ['lyrics', 'Lyrics'], ['none', 'Nothing']] },
+  ring: { t: 'seg', label: 'Spectrum ring around the cover', hint: 'Auto: on for the record and round covers', opts: [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']] },
   intensity: { t: 'range', label: 'Reaction strength', min: .4, max: 1.6, step: .05, fmt: pct },
   vizh: { t: 'range', label: 'Visualizer / lyrics height', min: .5, max: 2.2, step: .05, fmt: pct },
-  bars: { t: 'range', label: 'Number of bars', min: 12, max: 72, step: 2, fmt: v => v, when: () => cfg.style === 'halo' },
-  spin: { t: 'range', label: 'Record speed', min: 0, max: 33, step: 1, fmt: v => v ? v + ' rpm' : 'Still', when: () => cfg.style === 'vinyl' },
+  bars: { t: 'range', label: 'Number of bars', min: 12, max: 72, step: 2, fmt: v => v, when: () => cfg.block === 'bars' },
+  spin: { t: 'range', label: 'Record speed', min: 0, max: 33, step: 1, fmt: v => v ? v + ' rpm' : 'Still', when: () => cfg.cover === 'vinyl' },
   shape: { t: 'seg', label: 'Cover shape', opts: [['rounded', 'Rounded'], ['square', 'Square'], ['circle', 'Round']] },
   radius: { t: 'range', label: 'Corner roundness', min: 4, max: 60, step: 1, fmt: v => v + ' px', when: () => cfg.shape === 'rounded' },
   artk: { t: 'range', label: 'Cover size', min: .4, max: 1, step: .01, fmt: pct },
@@ -738,11 +757,11 @@ const CTL = {
 };
 function pct(v) { return Math.round(v * 100) + '%'; }
 const GROUPS = [['Looks', ['preset']], ['Colours', ['theme', 'accent', 'tcolor']], ['Background', ['bg', 'bgbright', 'bgmotion', 'grain']],
-  ['Visualizer', ['style', 'intensity', 'vizh', 'bars', 'spin']], ['Cover', ['shape', 'radius', 'artk', 'glow', 'reflect', 'tilt']],
+  ['Visualizer', ['cover', 'block', 'ring', 'intensity', 'vizh', 'bars', 'spin']], ['Cover', ['shape', 'radius', 'artk', 'glow', 'reflect', 'tilt']],
   ['Text', ['font', 'tweight', 'tcase', 'titlek', 'talign', 'showalbum']], ['Layout', ['layout', 'size', 'hpos', 'vpos', 'gapk', 'scale', 'card']],
   ['Controls', ['controls', 'progress', 'hide', 'showdevice']], ['Clock', ['clock', 'clockpos', 'clock24', 'clocksec', 'clockdate']],
   ['Effects', ['particles', 'partk', 'rings', 'dimpause', 'saver']]];
-const STEPS = [null, ['Start from a look', ['preset']], ['Pick your colours', ['theme', 'accent', 'bg']], ['How it moves', ['style', 'intensity', 'particles', 'rings']],
+const STEPS = [null, ['Start from a look', ['preset']], ['Pick your colours', ['theme', 'accent', 'bg']], ['How it moves', ['cover', 'block', 'ring', 'intensity', 'particles']],
   ['Make it fit', ['layout', 'size', 'artk', 'font', 'talign']], ['Finishing touches', ['clock', 'reflect', 'tilt', 'card', 'hide', 'saver']]];
 
 function applyCfg() {
@@ -765,7 +784,7 @@ function applyCfg() {
     setVar('--font', `"${f[0]}",-apple-system,"Segoe UI",system-ui,sans-serif`);
   } else rootCss.removeProperty('--font');
   $('#clock').hidden = !cfg.clock; if (cfg.clock) tickClock();
-  if (mode !== cfg.style) setMode(cfg.style);
+  applyLook();
   applyPalette(); size(); setTimeout(size, 350);
 }
 function tickClock() {
@@ -787,7 +806,7 @@ function ctlHtml(k) {
   if (c.t === 'range') { const pct = (cfg[k] - c.min) / (c.max - c.min) * 100; return `<div class="ctl"><div class="lab"><div>${c.label}${hint}</div><span class="hintx" id="rv-${k}">${c.fmt(cfg[k])}</span></div><input type="range" data-k="${k}" min="${c.min}" max="${c.max}" step="${c.step}" value="${cfg[k]}" style="--pct:${pct}%" aria-label="${c.label}"></div>`; }
   if (c.t === 'preset') return `<div class="ctl"><div class="lab"><div>${c.label}${hint}</div></div><div class="pre">${PRESETS.map(([id, name, desc, p]) => {
       const pp = themePal(p.theme || 'album'), bgc = p.bg === 'solid' ? '#050505' : `linear-gradient(135deg,rgb(${pp[0].map(Math.round)}),rgb(${pp[1].map(Math.round)}) 60%,rgb(${pp[2].map(Math.round)}))`;
-      const cls = (p.style === 'vinyl' ? 'round' : '') + (p.size && p.size < .6 ? ' small' : '');
+      const cls = (p.cover === 'vinyl' ? 'round' : '') + (p.size && p.size < .6 ? ' small' : '');
       return `<button data-t="preset" data-v="${id}" aria-pressed="${cfg.preset === id}"><i class="${cls}" style="background:${bgc}"></i><b>${name}</b><span>${desc}</span></button>`; }).join('')}</div></div>`;
   if (c.t === 'color') return `<div class="ctl"><div class="lab"><div>${c.label}</div></div><input type="color" data-k="${k}" value="${esc(cfg.accent)}" aria-label="${c.label}"></div>`;
   if (c.t === 'swatch') {
@@ -816,13 +835,13 @@ function renderSet() {
       GROUPS.map(([g, keys], i) => `<div class="grp" id="g-${i}"><h4>${g}</h4>${keys.map(ctlHtml).join('')}</div>`).join('') +
       '<div class="links"><button id="rewiz">Run the setup again</button><button id="resetcfg">Reset to defaults</button></div>';
     $('#rewiz').onclick = () => openSet(0);
-    $('#resetcfg').onclick = () => { Object.assign(cfg, DEF, { style: 'halo', preset: 'classic' }); saveCfg(); applyCfg(); renderSet(); toast('Back to defaults'); };
+    $('#resetcfg').onclick = () => { Object.assign(cfg, DEF, { preset: 'classic' }); saveCfg(); applyCfg(); renderSet(); toast('Back to defaults'); };
   }
   body.scrollTop = keep;
   body.querySelectorAll('[data-g]').forEach(b => b.onclick = () => $('#g-' + b.dataset.g).scrollIntoView({ behavior: 'smooth', block: 'start' }));
   body.querySelectorAll('[data-t=preset]').forEach(b => b.onclick = () => {
     const p = PRESETS.find(x => x[0] === b.dataset.v); if (!p) return;
-    Object.assign(cfg, DEF, { style: 'halo', accent: cfg.accent }, p[3], { preset: p[0] }); saveCfg(); applyCfg(); renderSet(); toast(p[1]);
+    Object.assign(cfg, DEF, { accent: cfg.accent }, p[3], { preset: p[0] }); saveCfg(); applyCfg(); renderSet(); toast(p[1]);
   });
   body.querySelectorAll('[data-t=toggle]').forEach(b => b.onclick = () => setCfg(b.dataset.k, !cfg[b.dataset.k]));
   body.querySelectorAll('[data-t=seg]').forEach(b => b.onclick = () => { const k = b.dataset.k, v = b.dataset.v; setCfg(k, typeof DEF[k] === 'number' ? +v : v); });
@@ -934,7 +953,8 @@ addEventListener('keydown', e => {
   else if (k === 'arrowleft') $('#prev').click();
   else if (k === 'f') toggleFs();
   else if (k === 'l' && canLive) $('#live').click();
-  else if (k >= '1' && k <= '4' && k.length === 1) setMode(['halo', 'vinyl', 'aura', 'lyrics'][+k - 1]);
+  else if (k >= '1' && k <= '5' && k.length === 1) setBlock(['bars', 'wave', 'aura', 'lyrics', 'none'][+k - 1]);
+  else if (k === 'v') setCover(cfg.cover === 'vinyl' ? 'flat' : 'vinyl');
 });
 function toggleFs() { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch {} }
 $('#fs').onclick = toggleFs;
@@ -972,7 +992,7 @@ async function fetchLyrics(item) {
 }
 function lyrMsg(t) { const m = $('#lyrmsg'); m.hidden = !t; m.textContent = t || ''; }
 async function ensureLyrics() {
-  const item = S.item; if (!item || mode !== 'lyrics' || LYR.id === item.id) return;
+  const item = S.item; if (!item || cfg.block !== 'lyrics' || LYR.id === item.id) return;
   LYR.id = item.id; LYR.lines = []; LYR.idx = -2; $('#lyrin').innerHTML = ''; $('#lyr').classList.remove('scroll'); $('#lyrin').classList.remove('plain');
   if (item.type === 'episode') return lyrMsg('No lyrics for podcasts');
   lyrMsg('Looking for lyrics…');
@@ -1085,7 +1105,7 @@ function size() {
   fx.width = W; fx.height = H;
   VW = vz.clientWidth; VH = vz.clientHeight; const vd = dpr * zCur; vz.width = VW * vd | 0; vz.height = VH * vd | 0;
   const r = wrap.getBoundingClientRect(); A = { x: r.left + r.width / 2, y: r.top + r.height / 2, s: r.width };
-  if (booted && mode === 'lyrics') updateLyrics(curProg(), true);
+  if (booted && cfg.block === 'lyrics') updateLyrics(curProg(), true);
 }
 const ro = new ResizeObserver(size); ro.observe(document.body); ro.observe(vz); ro.observe(wrap);
 addEventListener('orientationchange', () => setTimeout(size, 300));
@@ -1143,9 +1163,9 @@ function frame(now) {
   for (let i = 1; i < N - 1; i++) lv[i] = lv[i] * .6 + (lv[i - 1] + lv[i + 1]) * .2;
 
   // the cover breathes, sinks when paused, spins as a record in Vinyl
-  const base = !S.playing && !live ? .84 : mode === 'vinyl' ? .64 : 1;
+  const base = (!S.playing && !live ? .84 : 1) * (cfg.cover === 'vinyl' ? .64 : ringOn() ? .78 : 1); // room for the spectrum ring
   scl += (base - scl) * Math.min(1, dt * 5);
-  rot = mode === 'vinyl' ? rot + dt * cfg.spin / 60 * 360 * act : rot * .9; // record speed from settings (rpm)
+  rot = cfg.cover === 'vinyl' ? rot + dt * cfg.spin / 60 * 360 * act : rot * .9; // record speed from settings (rpm)
   if (cfg.tilt) { const tg2 = isMobile ? [Math.sin(tt * .35) * .18, Math.cos(tt * .27) * .22] : tiltT; tiltC[0] += (tg2[0] - tiltC[0]) * Math.min(1, dt * 4); tiltC[1] += (tg2[1] - tiltC[1]) * Math.min(1, dt * 4); } else { tiltC[0] *= .85; tiltC[1] *= .85; }
   const tiltCss = Math.abs(tiltC[0]) + Math.abs(tiltC[1]) > .002 ? `perspective(1100px) rotateX(${(-tiltC[0] * 14).toFixed(2)}deg) rotateY(${(tiltC[1] * 16).toFixed(2)}deg) ` : '';
   const kI = Math.min(1.4, kick * cfg.intensity);
@@ -1164,14 +1184,14 @@ function frame(now) {
 
   drawFx(dt, kI);
   drawViz(kI);
-  if (mode === 'lyrics') updateLyrics(p);
+  if (cfg.block === 'lyrics') updateLyrics(p);
 }
 
 function drawFx(dt, kick) {
   fc.setTransform(1, 0, 0, 1, 0, 0); fc.clearRect(0, 0, W, H);
   fc.globalCompositeOperation = 'lighter';
   // dust drifting up through the light
-  const many = !cfg.particles ? 0 : (mode === 'aura' ? 1 : .6) * (cfg.saver ? .4 : 1);
+  const many = !cfg.particles ? 0 : (cfg.block === 'aura' ? 1 : .6) * (cfg.saver ? .4 : 1);
   const cnt = Math.min(P.length, Math.round(50 * many * cfg.partk));
   for (let i = 0; i < cnt; i++) {
     const q = P[i];
@@ -1191,15 +1211,16 @@ function drawFx(dt, kick) {
     fc.strokeStyle = rgb(lite(pal[1], .5), (1 - k.t) ** 2 * (k.big ? .3 : .1));
     fc.lineWidth = (k.big ? 3 : 1.5) * (1 - k.t) + .5;
     fc.beginPath();
-    if (mode === 'vinyl') fc.arc(A.x, A.y, half + grow, 0, 6.2832);
+    if (cfg.cover === 'vinyl') fc.arc(A.x, A.y, half + grow, 0, 6.2832);
     else if (cfg.shape === 'circle') fc.arc(A.x, A.y, half + grow, 0, 6.2832);
     else if (fc.roundRect) fc.roundRect(A.x - half - grow, A.y - half - grow, (half + grow) * 2, (half + grow) * 2, (cfg.shape === 'square' ? 3 : cfg.radius) + grow * .6);
     else fc.rect(A.x - half - grow, A.y - half - grow, (half + grow) * 2, (half + grow) * 2);
     fc.stroke();
   }
-  // vinyl: the spectrum wraps around the record
-  if (mode === 'vinyl' && act > .01) {
-    const M = 72, r0 = A.s * scl / 2 + 8;
+  // spectrum ring around the cover (record, round or square: on a square it grows out from behind the cover)
+  if (ringOn() && act > .01) {
+    const round = cfg.cover === 'vinyl' || cfg.shape === 'circle';
+    const M = 72, r0 = A.s * scl / 2 * (round ? 1 : .92) + (round ? 8 : 0);
     fc.lineCap = 'round';
     for (let pass = 0; pass < 2; pass++) {
       fc.lineWidth = pass ? 3 : 9;
@@ -1216,11 +1237,11 @@ function drawFx(dt, kick) {
 }
 
 function drawViz(kick) {
-  if (!VW) return;
+  if (!VW || cfg.block === 'lyrics' || cfg.block === 'none') return;
   vc.setTransform(dpr * zCur, 0, 0, dpr * zCur, 0, 0); vc.clearRect(0, 0, VW, VH);
   const hi = lite(pal[1], .6), lo = lite(pal[0], .45), mid = VH / 2;
   vc.globalCompositeOperation = 'lighter';
-  if (mode === 'halo') {
+  if (cfg.block === 'bars') {
     // mirrored bars, centre out, with a soft bloom pass underneath
     const n = cfg.bars, gap = Math.max(1.5, Math.min(4, VW / n * .18)), bw = (VW - gap * (n - 1)) / n;
     const gr = vc.createLinearGradient(0, 0, VW, 0); gr.addColorStop(0, rgb(lo, 1)); gr.addColorStop(.5, rgb(lite(pal[2], .7), 1)); gr.addColorStop(1, rgb(hi, 1));
@@ -1234,7 +1255,7 @@ function drawViz(kick) {
     }
   } else {
     // flowing ribbons of light
-    const layers = mode === 'aura' ? 4 : 2;
+    const layers = cfg.block === 'aura' ? 4 : 2;
     for (let L = 0; L < layers; L++) {
       vc.beginPath();
       const amp = VH * (.18 + kick * .22) * (1 - L * .15), sp = 2 + L * .7, fr = 5 + L * 2.3;
