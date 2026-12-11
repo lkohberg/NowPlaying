@@ -10,6 +10,14 @@ An iOS-style "Now Playing" visualizer for Spotify. It runs as one static page (`
 4. Paste the app's Client ID into the page and tap **Connect Spotify**.
 5. Safari → Share → **Add to Home Screen** to run it full-screen.
 
+## Windows / desktop
+
+Open the same URL in Chrome or Edge on Windows. It uses the same Spotify app, so no extra setup.
+
+- **Live audio:** click **Live audio** (or press `L`). Choose **Entire screen** and switch on **Also share system audio**. The visuals then react to the real sound (FFT spectrum, beat detection, live BPM). Nothing is recorded or sent anywhere.
+- **Shortcuts:** `Space` play/pause, `←` `→` skip, `F` fullscreen, `L` live audio, `1` `2` `3` styles.
+- **As an app:** Edge → ⋯ → Apps → *Install this site as an app* (Chrome: ⋮ → Cast, save and share → *Install page as app*).
+
 ## Notes
 
 - Spotify Development Mode allows up to 5 users. Add each one under *User Management* in the dashboard.

@@ -72,7 +72,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:12p
 <section id="setup" hidden>
   <div class="card">
     <h1>Now Playing</h1>
-    <p>Your music, filling the whole screen. Connect once and it stays signed in on this phone.</p>
+    <p>Your music, filling the whole screen. Connect once and it stays signed in on this device.</p>
     <ol>
       <li>Open <b>developer.spotify.com/dashboard</b> → <b>Create app</b> (needs Spotify Premium).</li>
       <li>Under <b>Redirect URIs</b>, paste the address below exactly. Tick <b>Web API</b>.</li>
@@ -127,7 +127,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:12p
 .ctrl button:active{transform:scale(.84);background:rgba(255,255,255,.14)}
 .ctrl svg{width:38px;height:38px;fill:#fff;filter:drop-shadow(0 2px 10px rgba(0,0,0,.25))}
 #pp svg{width:50px;height:50px}
-.foot{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.foot{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
 .seg{display:flex;background:rgba(255,255,255,.12);border-radius:11px;padding:3px;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
 .seg button{font-size:13px;font-weight:600;padding:6px 12px;border-radius:8px;color:var(--dim);min-height:32px;transition:background .25s,color .25s}
 .seg button[aria-pressed=true]{background:rgba(255,255,255,.3);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18)}
@@ -138,6 +138,11 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:12p
 #device svg{width:13px;height:13px;fill:#1ed760;flex:none}
 .hint{position:fixed;left:0;right:0;bottom:calc(var(--sab) + 8px);text-align:center;font-size:12px;color:rgba(255,255,255,.4);opacity:0;transition:opacity .7s;pointer-events:none}
 .calm .hint{opacity:1}
+body.calm{cursor:none}
+.pill.live-on{background:rgba(30,215,96,.22);box-shadow:inset 0 0 0 1px rgba(30,215,96,.55)}
+.pill.live-on i{background:#1ed760}
+[hidden]{display:none!important}
+.tools{display:flex;gap:8px;flex:none}
 
 /* landscape: Dynamic Island sits on the left or right, safe-area padding keeps everything clear of it */
 @media (orientation:landscape) and (max-height:560px){
@@ -149,6 +154,16 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:12p
   #viz{height:clamp(44px,calc(var(--vh) * 17),80px);margin:10px 0 2px}
   .ctrl{margin:6px 0 8px}.ctrl button{height:50px}.ctrl svg{width:32px;height:32px}#pp svg{width:42px;height:42px}
   #device{margin-top:6px}
+}
+/* desktop / Windows: wide screen, side by side, everything bigger */
+@media (min-width:900px) and (min-aspect-ratio:5/4){
+  #player{grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr;align-items:center;justify-items:stretch;column-gap:clamp(40px,6vw,110px);padding:40px max(5vw,40px)}
+  .artwrap{width:min(calc(var(--vh) * 72),40vw,640px);margin:0;justify-self:end}
+  .side{width:100%;max-width:620px;justify-self:start}
+  #title{font-size:clamp(28px,2.6vw,42px);letter-spacing:-.6px}#artist{font-size:clamp(19px,1.7vw,26px);margin-top:4px}
+  #viz{height:clamp(80px,calc(var(--vh) * 15),150px);margin:22px 0 10px}
+  .ctrl{margin:16px 0 20px}
+  .hint{font-size:13px}
 }
 .toast{position:fixed;left:50%;top:calc(var(--sat) + 10px);transform:translate(-50%,-160%);transition:transform .4s cubic-bezier(.3,1.3,.5,1);z-index:9;
   background:rgba(30,30,34,.75);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);padding:10px 18px;border-radius:22px;font-size:14px;font-weight:600;max-width:90vw;text-align:center}
@@ -163,7 +178,10 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:12p
   <div class="side">
     <div class="meta">
       <div class="txt"><div id="title"><span>—</span></div><div id="artist">&nbsp;</div></div>
-      <button class="iconbtn chrome" id="menu" aria-label="Sign out"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+      <div class="tools chrome">
+      <button class="iconbtn" id="fs" aria-label="Fullscreen (F)" hidden><svg viewBox="0 0 24 24"><path d="M4 9V4h5v2H6v3zm11-5h5v5h-2V6h-3zM6 15v3h3v2H4v-5zm12 0h2v5h-5v-2h3z"/></svg></button>
+      <button class="iconbtn" id="menu" aria-label="Sign out"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+      </div>
     </div>
     <canvas id="viz"></canvas>
     <div class="chrome">
@@ -181,12 +199,13 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:12p
           <button data-m="aura" aria-pressed="false">Aura</button>
         </div>
         <button class="pill" id="tap" aria-label="Tap along to the beat to set tempo"><i id="dot"></i><span id="bpm">120</span> BPM</button>
+        <button class="pill" id="live" hidden aria-label="React to the real sound of this computer (L)"><i></i><span id="livetxt">Live audio</span></button>
       </div>
       <div id="device"></div>
     </div>
   </div>
 </main>
-<div class="hint">Tap anywhere for controls</div>
+<div class="hint" id="hint">Tap anywhere for controls</div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -286,7 +305,7 @@ const fmt = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.fl
 /* ---------- immersive: controls drift away when you stop touching ---------- */
 let calmT;
 function wakeUi() { $('#player').classList.remove('calm'); document.body.classList.remove('calm'); clearTimeout(calmT); calmT = setTimeout(() => { if (S.playing) { $('#player').classList.add('calm'); document.body.classList.add('calm'); } }, 5000); }
-['pointerdown', 'keydown'].forEach(e => addEventListener(e, wakeUi, { passive: true }));
+['pointerdown', 'pointermove', 'keydown'].forEach(e => addEventListener(e, wakeUi, { passive: true }));
 
 /* ---------- colours from the cover ---------- */
 let pal = [[110, 70, 190], [210, 70, 120], [50, 120, 190]], palT = pal.map(c => c.slice());
@@ -361,6 +380,80 @@ function setMode(m) { mode = m; store.set('mode2', m); $('.artwrap').classList.t
 document.querySelectorAll('.seg button').forEach(b => b.onclick = () => setMode(b.dataset.m));
 setMode(mode);
 
+/* ---------- Windows / desktop: real audio, fullscreen, keyboard ---------- */
+const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+const canLive = !isMobile && !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
+let live = null;
+if (canLive) $('#live').hidden = false;
+if (!isMobile && document.fullscreenEnabled) $('#fs').hidden = false;
+if (!isMobile) $('#hint').textContent = 'Move the mouse for controls · Space play/pause · ← → skip · F fullscreen · L live audio';
+async function startLive() {
+  try {
+    // Chrome/Edge on Windows: share the screen with "Also share system audio" and we get the real sound
+    const st = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, systemAudio: 'include', selfBrowserSurface: 'exclude' });
+    const at = st.getAudioTracks()[0];
+    st.getVideoTracks().forEach(t => t.stop());
+    if (!at) { st.getTracks().forEach(t => t.stop()); toast('No sound came through – choose "Entire screen" and switch on "Also share system audio"'); return; }
+    const ctx = new AudioContext(), an = ctx.createAnalyser();
+    an.fftSize = 2048; an.smoothingTimeConstant = .55; an.minDecibels = -88; an.maxDecibels = -22;
+    ctx.createMediaStreamSource(new MediaStream([at])).connect(an); // not connected to the speakers: no echo
+    const hz = ctx.sampleRate / an.fftSize, nb = an.frequencyBinCount;
+    const bands = Array.from({ length: N }, (_, i) => {
+      const lo = 32 * (16000 / 32) ** (i / N), hi = 32 * (16000 / 32) ** ((i + 1) / N);
+      const a = Math.max(1, Math.floor(lo / hz)); return [a, Math.max(a + 1, Math.min(nb, Math.ceil(hi / hz)))];
+    });
+    live = { ctx, an, at, bands, fd: new Uint8Array(nb), td: new Float32Array(an.fftSize), bass: [Math.max(1, Math.floor(40 / hz)), Math.ceil(140 / hz)], avg: 0, prev: 0, env: 0, last: 0, iv: [], hits: 0, bpm: 0, lvl: 0 };
+    at.onended = stopLive;
+    $('#live').classList.add('live-on'); $('#tap').hidden = true; $('#livetxt').textContent = 'Live';
+    toast('Live audio on – the visuals now follow the real sound');
+  } catch (e) { if (e.name !== 'NotAllowedError' && e.name !== 'AbortError') toast('Live audio isn\'t supported in this browser – use Chrome or Edge'); }
+}
+function stopLive() {
+  if (!live) return;
+  try { live.at.stop(); live.ctx.close(); } catch {}
+  live = null; $('#live').classList.remove('live-on'); $('#tap').hidden = false; $('#livetxt').textContent = 'Live audio';
+}
+$('#live').onclick = () => live ? stopLive() : startLive();
+function readLive(now, dt) {
+  const L = live; L.an.getByteFrequencyData(L.fd); L.an.getFloatTimeDomainData(L.td);
+  let sq = 0; for (let i = 0; i < L.td.length; i += 4) sq += L.td[i] * L.td[i];
+  L.lvl = Math.sqrt(sq / (L.td.length / 4));
+  for (let i = 0; i < N; i++) {
+    const [a, b] = L.bands[i]; let m = 0;
+    for (let k = a; k < b; k++) if (L.fd[k] > m) m = L.fd[k];
+    const tgt = Math.min(1.1, (m / 255) ** 1.7 * 1.25);
+    lv[i] += (tgt - lv[i]) * (tgt > lv[i] ? .6 : .14);
+  }
+  // beat detection: a sudden jump in bass energy above its recent average
+  let bass = 0; for (let k = L.bass[0]; k <= L.bass[1]; k++) bass += L.fd[k];
+  bass /= (L.bass[1] - L.bass[0] + 1) * 255;
+  const hit = bass - L.prev > .035 && bass - L.avg > .07 && bass > .3 && now - L.last > 280;
+  L.prev = bass; L.avg = L.avg * .93 + bass * .07;
+  if (hit) {
+    const d = now - L.last; L.last = now; L.env = 1; L.hits++;
+    rip.push({ t: 0, big: L.hits % 4 === 0 });
+    if (d > 300 && d < 1100) { L.iv.push(d); if (L.iv.length > 12) L.iv.shift(); }
+    if (L.iv.length >= 4) {
+      const srt = L.iv.slice().sort((x, y) => x - y), med = srt[srt.length >> 1];
+      L.bpm = Math.round(60000 / med); $('#livetxt').textContent = 'Live · ' + L.bpm + ' BPM';
+    }
+  }
+  L.env *= Math.exp(-dt * 7);
+  return L.env;
+}
+addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('input')) return;
+  const k = e.key.toLowerCase();
+  if (k === ' ') { e.preventDefault(); $('#pp').click(); }
+  else if (k === 'arrowright') $('#next').click();
+  else if (k === 'arrowleft') $('#prev').click();
+  else if (k === 'f') toggleFs();
+  else if (k === 'l' && canLive) $('#live').click();
+  else if (k === '1' || k === '2' || k === '3') setMode(['halo', 'vinyl', 'aura'][+k - 1]);
+});
+function toggleFs() { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch {} }
+$('#fs').onclick = toggleFs;
+
 /* ---------- canvases ---------- */
 const fx = $('#fx'), fc = fx.getContext('2d'), vz = $('#viz'), vc = vz.getContext('2d'), wrap = $('.artwrap');
 let W, H, VW, VH, dpr, A = { x: 0, y: 0, s: 0 };
@@ -369,7 +462,7 @@ function size() {
   const vv = window.visualViewport, vh = vv ? vv.height : innerHeight, root = document.documentElement.style;
   root.setProperty('--vh', vh / 100 + 'px');
   const side = document.querySelector('.side'), pl = document.querySelector('#player');
-  if (side && pl && !pl.hidden && !matchMedia('(orientation:landscape) and (max-height:560px)').matches) {
+  if (side && pl && !pl.hidden && !matchMedia('(orientation:landscape) and (max-height:560px), (min-width:900px) and (min-aspect-ratio:5/4)').matches) {
     const cs = getComputedStyle(pl), pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
     const chrome = [...side.querySelectorAll('div.chrome')].reduce((a, c) => a + c.scrollHeight - c.offsetHeight, 0);
     root.setProperty('--fit', Math.max(140, vh - pad - side.offsetHeight - chrome - 22) + 'px');
@@ -408,7 +501,8 @@ function frame(now) {
   slow = slow * .95 + (raw > 24 ? 1 : 0) * .05; if (!skip && slow > .5) skip = true;
   if (fno % 20 === 0) { paintSprites(); const r = wrap.getBoundingClientRect(); A = { x: r.left + r.width / 2, y: r.top + r.height / 2, s: r.width }; }
   if (!skip) fno++;
-  act += ((S.playing ? 1 : 0) - act) * Math.min(1, dt * 2);
+  const liveKick = live ? readLive(now, dt) : 0;
+  act += ((live ? Math.min(1, live.lvl * 7) : S.playing ? 1 : 0) - act) * Math.min(1, dt * (live ? 6 : 2));
   tt += dt * (.2 + act * .8);
   for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) pal[i][j] += (palT[i][j] - pal[i][j]) * Math.min(1, dt * 1.2);
 
@@ -416,12 +510,12 @@ function frame(now) {
   const p = curProg(), bm = 60000 / bpm;
   const clock = beatZero ? now - beatZero : p;
   const bi = Math.floor(clock / bm), ph = (clock / bm) - bi;
-  const kick = Math.exp(-ph * 6) * act, snare = (bi & 1 ? Math.exp(-ph * 8) : 0) * act, hat = Math.exp(-(((ph + .5) % 1)) * 11) * act;
+  const kick = live ? liveKick : Math.exp(-ph * 6) * act, snare = (bi & 1 ? Math.exp(-ph * 8) : 0) * act, hat = Math.exp(-(((ph + .5) % 1)) * 11) * act;
   const swell = .7 + .3 * Math.sin(clock / (bm * 16) * 6.283);
-  if (bi !== lastBeat) { lastBeat = bi; if (act > .5) rip.push({ t: 0, big: bi % 4 === 0 }); }
+  if (bi !== lastBeat) { lastBeat = bi; if (!live && act > .5) rip.push({ t: 0, big: bi % 4 === 0 }); }
 
-  // spectrum: kick feeds the lows, snare the mids, hats the highs
-  for (let i = 0; i < N; i++) {
+  // spectrum: kick feeds the lows, snare the mids, hats the highs (live mode already filled lv from the real FFT)
+  for (let i = 0; i < N && !live; i++) {
     const f = i / (N - 1), [a, b, c] = sd[i];
     const n = .5 + .5 * Math.sin(tt * a * 3.2 + b) * Math.sin(tt * c * 2.3 + b * 1.7);
     const tgt = act * (.06 + (.95 - f * .55) * .42 * n * swell + kick * Math.max(0, 1 - f * 2.4) * .85 + snare * gauss(f, .42, .14) * .6 + hat * Math.max(0, f - .55) * 1.1);
@@ -430,7 +524,7 @@ function frame(now) {
   for (let i = 1; i < N - 1; i++) lv[i] = lv[i] * .6 + (lv[i - 1] + lv[i + 1]) * .2;
 
   // the cover breathes, sinks when paused, spins as a record in Vinyl
-  const base = !S.playing ? .84 : mode === 'vinyl' ? .64 : 1;
+  const base = !S.playing && !live ? .84 : mode === 'vinyl' ? .64 : 1;
   scl += (base - scl) * Math.min(1, dt * 5);
   rot = mode === 'vinyl' ? rot + dt * 8 / 60 * 360 * act : rot * .9; // 8 rpm: slow, calm spin
   const sc = (scl * (1 + kick * .035)).toFixed(3);
@@ -517,7 +611,9 @@ function drawViz(kick) {
       const amp = VH * (.18 + kick * .22) * (1 - L * .15), sp = 2 + L * .7, fr = 5 + L * 2.3;
       for (let x = 0; x <= VW; x += 3) {
         const f = x / VW, env = Math.sin(Math.PI * f) ** 1.5, k = Math.min(N - 1, f * N | 0);
-        const y = mid + env * act * (Math.sin(f * fr - tt * sp + L) * amp + Math.sin(f * 23 + tt * 4) * lv[k] * VH * .18);
+        const y = live && L === 0
+          ? mid + env * live.td[Math.min(live.td.length - 1, f * live.td.length * .5 | 0)] * VH * 1.6
+          : mid + env * act * (Math.sin(f * fr - tt * sp + L) * amp + Math.sin(f * 23 + tt * 4) * lv[k] * VH * .18);
         x ? vc.lineTo(x, y) : vc.moveTo(x, y);
       }
       const col = L === 0 ? [255, 255, 255] : lite(pal[L % 3], .45);
