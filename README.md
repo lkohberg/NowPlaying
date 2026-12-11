@@ -30,6 +30,18 @@ Open the same URL in Chrome or Edge on Windows. It uses the same Spotify app, so
 - **Shortcuts:** `Space` play/pause, `←` `→` skip, `F` fullscreen, `L` live audio, `1` `2` `3` styles.
 - **As an app:** Edge → ⋯ → Apps → *Install this site as an app* (Chrome: ⋮ → Cast, save and share → *Install page as app*).
 
+## Make it yours
+
+On first launch a short setup walks through colours, background, visualizer, layout and extras, with every change showing live. Later: gear icon or `S`.
+
+- **Colours:** album cover, Mono, Neon, Sunset, Ocean, Forest, Sakura, Ember, Ice or your own colour
+- **Background:** living cover, gradient, pure black (OLED)
+- **Visualizer:** Halo, Vinyl, Aura, reaction strength
+- **Layout:** auto, stacked, side by side, minimal; cover shape and size, text size, font
+- **Extras:** clock, floating light, beat rings, cover glow, film grain, hide delay, power saver
+
+The layout is measured from the visible window, so it stays centred on phones, laptops, 4K, 21:9/32:9 ultrawides, vertical monitors and small windows.
+
 ## Playlists
 
 Click the playlist icon next to the title (or press `P`) to browse your playlists and Liked Songs, then tap a song or **Play** to start it. Accounts that connected before this feature need to tap **Reconnect Spotify** once.

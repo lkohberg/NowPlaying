@@ -91,10 +91,14 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:12p
 
 <style>
 /* ---------- player ---------- */
-#player{position:fixed;left:0;right:0;top:0;height:calc(var(--vh) * 100);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;justify-items:center;align-content:center;
-  padding:calc(var(--sat) + 10px) calc(var(--sar) + 26px) calc(var(--sab) + 12px) calc(var(--sal) + 26px)}
+/* layout: JS measures the visible area and sets --arts (cover), --sidew (text column), --z (scale), gaps and padding,
+   so the whole group is always centred, from a phone to a 32:9 ultrawide or a vertical monitor */
+#player{position:fixed;left:0;right:0;top:0;height:calc(var(--vh) * 100);display:grid;justify-content:center;align-content:center;justify-items:center;align-items:center;
+  grid-template-columns:auto;row-gap:var(--gapv,20px);column-gap:var(--gap,60px);
+  padding:var(--padT,20px) calc(var(--sar) + var(--padX,20px) + var(--panel,0px)) var(--padB,20px) calc(var(--sal) + var(--padX,20px))}
+.L-side #player{grid-template-columns:auto auto}
 #player[hidden]{display:none}
-.artwrap{width:min(84vw,var(--fit),410px);aspect-ratio:1;position:relative;margin-bottom:22px}
+.artwrap{width:var(--arts,300px);height:var(--arts,300px);position:relative}
 #art{position:absolute;inset:0;width:100%;height:100%;border-radius:16px;object-fit:cover;display:block;background:rgba(255,255,255,.08);will-change:transform;
   box-shadow:0 30px 70px -10px var(--glow),0 12px 30px rgba(0,0,0,.45);transition:border-radius .6s cubic-bezier(.3,1.2,.4,1),opacity .5s}
 #disc{position:absolute;inset:0;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .5s;
@@ -104,7 +108,9 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:12p
 .vinyl #disc{opacity:1}
 #idle{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--dim);font-size:15px;border-radius:16px;background:rgba(255,255,255,.06)}
 #idle[hidden]{display:none}
-.side{width:min(100%,430px);display:flex;flex-direction:column}
+.side{width:var(--sidew,380px);zoom:var(--z,1);display:flex;flex-direction:column}
+.L-side #title{font-size:30px;letter-spacing:-.5px}.L-side #artist{font-size:21px;margin-top:3px}.L-side #viz{height:100px;margin:18px 0 8px}.L-side .ctrl{margin:14px 0 18px}
+.L-min .meta{justify-content:center}.L-min .meta .txt{display:none}.L-min #viz{margin-top:0}
 .meta{display:flex;align-items:center;gap:12px}
 .meta .txt{flex:1;overflow:hidden}
 #title{font:700 23px/1.2 -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;
@@ -144,33 +150,22 @@ body.calm{cursor:none}
 .pill.live-on{background:rgba(30,215,96,.22);box-shadow:inset 0 0 0 1px rgba(30,215,96,.55)}
 .pill.live-on i{background:#1ed760}
 [hidden]{display:none!important}
+.shape-square #art{border-radius:3px}.shape-circle #art{border-radius:50%}
+.no-glow #art{box-shadow:0 14px 34px rgba(0,0,0,.45)}
+.no-grain #grain{display:none}
+.bg-gradient #amb img,.bg-solid #amb img{display:none}
+.bg-gradient #amb{background:radial-gradient(70% 60% at 22% 25%,rgba(var(--p0),.9),transparent 70%),radial-gradient(70% 70% at 82% 78%,rgba(var(--p1),.8),transparent 70%),radial-gradient(55% 55% at 70% 15%,rgba(var(--p2),.55),transparent 70%),#0b0910}
+.bg-solid #amb{background:#000}.bg-solid #veil{opacity:0!important}
+body,#title,#clock,.sheet h3{font-family:var(--font,-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif)!important}
+#clock{position:fixed;left:0;right:0;top:calc(var(--sat) + 14px);text-align:center;font-weight:200;font-size:calc(clamp(44px,8vmin,130px) * var(--zc,1));line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:rgba(255,255,255,.92);pointer-events:none;text-shadow:0 4px 30px rgba(0,0,0,.25)}
+#clock small{display:block;font-size:.22em;font-weight:500;letter-spacing:.02em;color:var(--dim);margin-top:.5em}
 .tools{display:flex;gap:8px;flex:none}
 
-/* landscape: Dynamic Island sits on the left or right, safe-area padding keeps everything clear of it */
-@media (orientation:landscape) and (max-height:560px){
-  #player{grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr;align-items:center;justify-items:stretch;column-gap:clamp(24px,6vw,64px);
-    padding:calc(var(--sat) + 12px) calc(max(var(--sar),16px) + 20px) calc(max(var(--sab),8px) + 8px) calc(max(var(--sal),16px) + 20px)}
-  .artwrap{width:min(calc(var(--vh) * 100 - var(--sat) - var(--sab) - 40px),44vw);margin:0;justify-self:end}
-  .side{width:100%;max-width:540px;justify-self:start}
-  #title{font-size:22px}#artist{font-size:17px}
-  #viz{height:clamp(44px,calc(var(--vh) * 17),80px);margin:10px 0 2px}
-  .ctrl{margin:6px 0 8px}.ctrl button{height:50px}.ctrl svg{width:32px;height:32px}#pp svg{width:42px;height:42px}
-  #device{margin-top:6px}
-}
-/* desktop / Windows: wide screen, side by side, everything bigger */
-@media (min-width:900px) and (min-aspect-ratio:5/4){
-  #player{grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr;align-items:center;justify-items:stretch;column-gap:clamp(40px,6vw,110px);padding:40px max(5vw,40px)}
-  .artwrap{width:min(calc(var(--vh) * 72),40vw,640px);margin:0;justify-self:end}
-  .side{width:100%;max-width:620px;justify-self:start}
-  #title{font-size:clamp(28px,2.6vw,42px);letter-spacing:-.6px}#artist{font-size:clamp(19px,1.7vw,26px);margin-top:4px}
-  #viz{height:clamp(80px,calc(var(--vh) * 15),150px);margin:22px 0 10px}
-  .ctrl{margin:16px 0 20px}
-  .hint{font-size:13px}
-}
 .toast{position:fixed;left:50%;top:calc(var(--sat) + 10px);transform:translate(-50%,-160%);transition:transform .4s cubic-bezier(.3,1.3,.5,1);z-index:9;
   background:rgba(30,30,34,.75);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);padding:10px 18px;border-radius:22px;font-size:14px;font-weight:600;max-width:90vw;text-align:center}
 .toast.show{transform:translate(-50%,0)}
 </style>
+<div id="clock" hidden></div>
 <main id="player" hidden>
   <div class="artwrap">
     <img id="art" alt="" crossorigin="anonymous">
@@ -182,6 +177,7 @@ body.calm{cursor:none}
       <div class="txt"><div id="title"><span>—</span></div><div id="artist">&nbsp;</div></div>
       <div class="tools chrome">
       <button class="iconbtn" id="libbtn" aria-label="Your playlists (P)"><svg viewBox="0 0 24 24"><path d="M3 5h13v2H3zm0 5h13v2H3zm0 5h8v2H3zm15-6v7.3a3 3 0 1 0 2 2.7V11h2V9z"/></svg></button>
+      <button class="iconbtn" id="setbtn" aria-label="Settings (S)"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.7a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.7h4l.4-2.7a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
       <button class="iconbtn" id="fs" aria-label="Fullscreen (F)" hidden><svg viewBox="0 0 24 24"><path d="M4 9V4h5v2H6v3zm11-5h5v5h-2V6h-3zM6 15v3h3v2H4v-5zm12 0h2v5h-5v-2h3z"/></svg></button>
       <button class="iconbtn" id="menu" aria-label="Sign out"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
       </div>
@@ -251,6 +247,7 @@ body.calm{cursor:none}
 @media (min-width:900px) and (min-aspect-ratio:5/4){
   .sheet{left:auto;top:0;width:420px;height:auto;border-radius:24px 0 0 24px;border-top:0;border-left:1px solid rgba(255,255,255,.12);transform:translateX(100%);padding-bottom:0}
   .grab{display:none}.sh-head{padding-top:18px}
+  html .sheet.wiz{height:auto}
 }
 </style>
 <style>#dragbar{display:none}.app #dragbar{display:block;position:fixed;top:0;left:0;right:150px;height:36px;-webkit-app-region:drag;z-index:4}</style>
@@ -265,11 +262,56 @@ body.calm{cursor:none}
   </div>
   <div class="sh-body" id="libbody"></div>
 </section>
+<style>
+/* ---------- settings + setup ---------- */
+.sh-foot{display:flex;gap:10px;padding:12px 16px calc(12px + var(--sab));border-top:1px solid rgba(255,255,255,.08);flex:none}
+.sh-foot button{flex:1;min-height:46px;border-radius:14px;font-weight:700;font-size:15px;background:rgba(255,255,255,.12)}
+.sh-foot .next{background:#fff;color:#000}
+.sheet.wiz{height:calc(var(--vh) * 60)}
+.grp{margin:6px 6px 18px}
+.grp h4{margin:0 0 8px 4px;font-size:13px;font-weight:600;color:var(--dim);text-transform:none}
+.ctl{background:rgba(255,255,255,.07);border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.ctl .lab{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px;font-weight:600}
+.ctl .hintx{font-size:12.5px;color:var(--dim);margin-top:3px;font-weight:400}
+.opts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.opts button{flex:1 1 auto;min-height:38px;padding:0 12px;border-radius:10px;background:rgba(255,255,255,.08);font-size:14px;font-weight:600;color:rgba(255,255,255,.75);transition:background .2s,color .2s}
+.opts button[aria-pressed=true]{background:#fff;color:#000}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:10px;margin-top:10px}
+.sw button{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:rgba(255,255,255,.75);padding:4px 0;border-radius:12px}
+.sw i{width:46px;height:46px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);transition:transform .2s,box-shadow .2s}
+.sw button[aria-pressed=true]{color:#fff}.sw button[aria-pressed=true] i{box-shadow:0 0 0 3px #fff;transform:scale(1.06)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;margin-top:8px}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#fff var(--pct,50%),rgba(255,255,255,.18) var(--pct,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;margin-top:-10px;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:rgba(255,255,255,.18)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:#fff}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border:0;border-radius:50%;background:#fff}
+.sw-tg{position:relative;width:51px;height:31px;flex:none;border-radius:16px;background:rgba(255,255,255,.18);transition:background .25s}
+.sw-tg::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3);transition:transform .25s cubic-bezier(.3,1.3,.5,1)}
+.sw-tg[aria-checked=true]{background:#34c759}.sw-tg[aria-checked=true]::after{transform:translateX(20px)}
+input[type=color]{width:100%;height:44px;border:0;border-radius:10px;background:none;padding:0;margin-top:10px;cursor:pointer}
+.intro{padding:6px 8px 10px}
+.intro h2{font:700 30px/1.1 var(--font,-apple-system,system-ui,sans-serif);margin:4px 0 10px;letter-spacing:-.5px}
+.intro p{color:var(--dim);font-size:15.5px;margin:0 0 10px}
+.links{display:flex;flex-direction:column;gap:8px;margin:8px 6px 20px}
+.links button{min-height:46px;border-radius:14px;background:rgba(255,255,255,.08);font-weight:600}
+.dots{display:flex;gap:6px;justify-content:center;padding:0 0 2px}.dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.25)}.dots i.on{background:#fff;width:18px;border-radius:3px}
+</style>
+<section class="sheet" id="set" aria-label="Settings">
+  <div class="grab"></div>
+  <div class="sh-head">
+    <h3 id="settitle">Settings</h3>
+    <button class="iconbtn" id="setclose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4 17.6 5 12 10.6z"/></svg></button>
+  </div>
+  <div class="sh-body" id="setbody"></div>
+  <div class="sh-foot" id="setfoot" hidden><button id="wback">Back</button><button class="next" id="wnext">Next</button></div>
+</section>
 <div id="golive" hidden>
   <div class="card">
     <h2>Start the live visualizer</h2>
     <p>In the window that opens, choose <b>Entire screen</b> and switch on <b>Also share system audio</b>. The sound is only analysed here, never recorded or sent.</p>
     <button class="go" id="golivebtn">Start live audio</button>
+    <button class="small" id="golater" style="margin-top:10px;background:none;color:var(--dim)">Not now</button>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -287,6 +329,12 @@ const store = {
   set(k, v) { try { localStorage.setItem('np_' + k, JSON.stringify(v)); } catch {} },
   del(k) { try { localStorage.removeItem('np_' + k); } catch {} }
 };
+/* ---------- settings: everything the look is made of ---------- */
+const DEF = { theme: 'album', accent: '#7c5cff', bg: 'living', style: store.get('mode2', 'halo'), intensity: 1, layout: 'auto', shape: 'rounded',
+  artk: 1, scale: 1, font: 'system', particles: true, grain: true, rings: true, glow: true, clock: false, hide: 5, saver: false };
+const cfg = Object.assign({}, DEF, store.get('cfg', {}));
+const saveCfg = () => store.set('cfg', cfg);
+let setOpen = false, wizStep = -1;
 let toastT;
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2400); }
 
@@ -374,11 +422,33 @@ const fmt = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.fl
 
 /* ---------- immersive: controls drift away when you stop touching ---------- */
 let calmT;
-function wakeUi() { $('#player').classList.remove('calm'); document.body.classList.remove('calm'); clearTimeout(calmT); calmT = setTimeout(() => { if (S.playing) { $('#player').classList.add('calm'); document.body.classList.add('calm'); } }, 5000); }
+function wakeUi() { $('#player').classList.remove('calm'); document.body.classList.remove('calm'); clearTimeout(calmT); if (!cfg.hide) return; calmT = setTimeout(() => { if ((S.playing || live) && !setOpen && !libOpen) { $('#player').classList.add('calm'); document.body.classList.add('calm'); } }, cfg.hide * 1000); }
 ['pointerdown', 'pointermove', 'keydown'].forEach(e => addEventListener(e, wakeUi, { passive: true }));
 
 /* ---------- colours from the cover ---------- */
-let pal = [[110, 70, 190], [210, 70, 120], [50, 120, 190]], palT = pal.map(c => c.slice());
+let pal = [[110, 70, 190], [210, 70, 120], [50, 120, 190]], palT = pal.map(c => c.slice()), albumPal = pal.map(c => c.slice());
+const THEMES = {
+  mono: [[205, 205, 215], [130, 130, 145], [240, 240, 248]], neon: [[0, 229, 255], [255, 0, 170], [124, 77, 255]],
+  sunset: [[255, 94, 58], [255, 42, 104], [255, 179, 71]], ocean: [[0, 119, 182], [0, 180, 216], [72, 202, 228]],
+  forest: [[45, 140, 90], [110, 200, 140], [190, 230, 160]], sakura: [[255, 170, 190], [255, 120, 160], [190, 150, 255]],
+  ember: [[255, 80, 20], [200, 20, 40], [255, 170, 0]], ice: [[160, 220, 255], [90, 140, 255], [220, 240, 255]]
+};
+function hexRgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function hue(c, deg) { // rotate a colour around the hue wheel
+  const [r, g, b] = c.map(v => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  let h = 0, s2 = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+  if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h = (h * 60 + deg + 360) % 360;
+  const C = (1 - Math.abs(2 * l - 1)) * s2, X = C * (1 - Math.abs((h / 60) % 2 - 1)), m = l - C / 2;
+  const [a, b2, c2] = h < 60 ? [C, X, 0] : h < 120 ? [X, C, 0] : h < 180 ? [0, C, X] : h < 240 ? [0, X, C] : h < 300 ? [X, 0, C] : [C, 0, X];
+  return [(a + m) * 255, (b2 + m) * 255, (c2 + m) * 255];
+}
+function themePal(t) {
+  if (t === 'album') return albumPal;
+  if (t === 'custom') { const c = hexRgb(cfg.accent); return [c, hue(c, 38), hue(c, -38)]; }
+  return THEMES[t] || albumPal;
+}
+function applyPalette() { palT = themePal(cfg.theme).map(c => c.slice()); }
 function loadArt(url) {
   const art = $('#art'), pre = new Image(); pre.crossOrigin = 'anonymous';
   pre.onload = () => {
@@ -426,7 +496,8 @@ function loadArt(url) {
       const list = Object.values(bk).sort((a, b) => b.w - a.w).map(o => [o.r / o.w, o.g / o.w, o.b / o.w]), pk = [];
       for (const c of list) { if (pk.every(p => Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]) > 70)) pk.push(c); if (pk.length === 3) break; }
       while (pk.length < 3) pk.push(pk[0] ? pk[0].map(v => Math.min(255, v * 1.3)) : [120, 90, 200]);
-      palT = pk.map(c => { const mx = Math.max(...c), f = mx < 120 ? 120 / Math.max(mx, 1) : 1; return c.map(v => Math.min(255, v * f)); });
+      albumPal = pk.map(c => { const mx = Math.max(...c), f = mx < 120 ? 120 / Math.max(mx, 1) : 1; return c.map(v => Math.min(255, v * f)); });
+      applyPalette();
     } catch {}
   };
   pre.src = url;
@@ -445,8 +516,8 @@ $('#tap').onclick = () => {
 };
 
 /* ---------- style ---------- */
-let mode = store.get('mode2', 'halo');
-function setMode(m) { mode = m; store.set('mode2', m); $('.artwrap').classList.toggle('vinyl', m === 'vinyl'); document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m)); }
+let mode = cfg.style;
+function setMode(m) { mode = m; store.set('mode2', m); cfg.style = m; saveCfg(); if (setOpen) renderSet(); $('.artwrap').classList.toggle('vinyl', m === 'vinyl'); document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m)); }
 document.querySelectorAll('.seg button').forEach(b => b.onclick = () => setMode(b.dataset.m));
 setMode(mode);
 
@@ -457,10 +528,11 @@ const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&a
 const pic = (imgs, big) => { const u = imgs && imgs.length ? (big ? imgs[0] : imgs[imgs.length - 1] || imgs[0]).url : ''; return u ? `<img src="${esc(u)}" alt="" loading="lazy">` : `<div class="ph">${NOTE}</div>`; };
 let libStack = [], libOpen = false;
 function openLib() {
-  libOpen = true; $('#lib').classList.add('open'); $('#scrim').classList.add('on');
+  if (setOpen) closeSet();
+  libOpen = true; $('#lib').classList.add('open'); $('#scrim').classList.add('on'); size();
   if (!libStack.length) showPlaylists();
 }
-function closeLib() { libOpen = false; $('#lib').classList.remove('open'); $('#scrim').classList.remove('on'); }
+function closeLib() { libOpen = false; $('#lib').classList.remove('open'); $('#scrim').classList.remove('on'); size(); }
 $('#libbtn').onclick = () => libOpen ? closeLib() : openLib();
 $('#libclose').onclick = closeLib; $('#scrim').onclick = closeLib;
 $('#libback').onclick = () => { libStack.pop(); const prev = libStack.pop(); prev ? prev() : showPlaylists(); };
@@ -537,6 +609,128 @@ async function play(pl, track) {
 }
 addEventListener('keydown', e => { if (e.key === 'Escape' && libOpen) closeLib(); else if (e.key.toLowerCase() === 'p' && !(e.target.closest && e.target.closest('input'))) libOpen ? closeLib() : openLib(); });
 
+/* ---------- settings panel and first-run setup ---------- */
+const FONTS = {
+  system: null,
+  grotesk: ['Space Grotesk', 'Space+Grotesk:wght@300;400;500;600;700'],
+  serif: ['Playfair Display', 'Playfair+Display:wght@400;600;700'],
+  mono: ['JetBrains Mono', 'JetBrains+Mono:wght@200;400;600;700'],
+  round: ['Nunito', 'Nunito:wght@200;400;600;700;800']
+};
+const CTL = {
+  theme: { t: 'swatch', label: 'Colours', hint: 'Album colours change with every song' },
+  accent: { t: 'color', label: 'Your colour', when: () => cfg.theme === 'custom' },
+  bg: { t: 'seg', label: 'Background', opts: [['living', 'Living cover'], ['gradient', 'Gradient'], ['solid', 'Pure black']] },
+  style: { t: 'seg', label: 'Visualizer', opts: [['halo', 'Halo'], ['vinyl', 'Vinyl'], ['aura', 'Aura']] },
+  intensity: { t: 'range', label: 'Reaction strength', min: .4, max: 1.6, step: .05, fmt: v => Math.round(v * 100) + '%' },
+  layout: { t: 'seg', label: 'Layout', hint: 'Auto picks side by side on wide screens and stacked on tall ones', opts: [['auto', 'Auto'], ['stack', 'Stacked'], ['side', 'Side by side'], ['min', 'Minimal']] },
+  shape: { t: 'seg', label: 'Cover shape', opts: [['rounded', 'Rounded'], ['square', 'Square'], ['circle', 'Round']] },
+  artk: { t: 'range', label: 'Cover size', min: .55, max: 1, step: .01, fmt: v => Math.round(v * 100) + '%' },
+  scale: { t: 'range', label: 'Text & controls size', min: .75, max: 1.4, step: .05, fmt: v => Math.round(v * 100) + '%' },
+  font: { t: 'seg', label: 'Font', opts: [['system', 'System'], ['grotesk', 'Modern'], ['serif', 'Elegant'], ['mono', 'Mono'], ['round', 'Rounded']] },
+  particles: { t: 'toggle', label: 'Floating light' },
+  rings: { t: 'toggle', label: 'Beat rings' },
+  glow: { t: 'toggle', label: 'Cover glow' },
+  grain: { t: 'toggle', label: 'Film grain' },
+  clock: { t: 'toggle', label: 'Clock', hint: 'A big clock above everything' },
+  hide: { t: 'seg', label: 'Hide controls after', opts: [[3, '3 s'], [5, '5 s'], [10, '10 s'], [0, 'Never']] },
+  saver: { t: 'toggle', label: 'Power saver', hint: '30 fps and fewer effects, for laptops on battery' }
+};
+const GROUPS = [['Colours', ['theme', 'accent', 'bg']], ['Visualizer', ['style', 'intensity']], ['Layout', ['layout', 'shape', 'artk', 'scale', 'font']],
+  ['Effects', ['particles', 'rings', 'glow', 'grain']], ['Extras', ['clock', 'hide', 'saver']]];
+const STEPS = [null, ['Pick your colours', ['theme', 'accent', 'bg']], ['How it moves', ['style', 'intensity', 'particles', 'rings']],
+  ['Make it fit', ['layout', 'shape', 'artk', 'scale', 'font']], ['Finishing touches', ['clock', 'glow', 'grain', 'hide', 'saver']]];
+
+function applyCfg() {
+  const de = document.documentElement;
+  ['living', 'gradient', 'solid'].forEach(b => de.classList.toggle('bg-' + b, cfg.bg === b));
+  ['square', 'circle'].forEach(sh => de.classList.toggle('shape-' + sh, cfg.shape === sh));
+  de.classList.toggle('no-glow', !cfg.glow); de.classList.toggle('no-grain', !cfg.grain || cfg.saver);
+  const f = FONTS[cfg.font];
+  if (f) {
+    if (!document.getElementById('gf-' + cfg.font)) { const l = document.createElement('link'); l.id = 'gf-' + cfg.font; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + f[1] + '&display=swap'; document.head.append(l); }
+    setVar('--font', `"${f[0]}",-apple-system,"Segoe UI",system-ui,sans-serif`);
+  } else rootCss.removeProperty('--font');
+  $('#clock').hidden = !cfg.clock; if (cfg.clock) tickClock();
+  if (mode !== cfg.style) setMode(cfg.style);
+  applyPalette(); size(); setTimeout(size, 350);
+}
+function tickClock() {
+  const d = new Date();
+  put('clock', $('#clock'), 'html', d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '<small>' + d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }) + '</small>');
+}
+function setCfg(k, v) {
+  // a fixed colour theme looks best on a gradient, album colours on the living cover
+  if (k === 'theme' && v !== 'album' && cfg.bg === 'living') cfg.bg = 'gradient';
+  if (k === 'theme' && v === 'album' && cfg.bg === 'gradient') cfg.bg = 'living';
+  cfg[k] = v; saveCfg(); applyCfg(); renderSet(); }
+
+function ctlHtml(k) {
+  const c = CTL[k]; if (c.when && !c.when()) return '';
+  const hint = c.hint ? `<div class="hintx">${c.hint}</div>` : '';
+  if (c.t === 'toggle') return `<div class="ctl"><div class="lab"><div>${c.label}${hint}</div><button class="sw-tg" role="switch" aria-checked="${!!cfg[k]}" aria-label="${c.label}" data-k="${k}" data-t="toggle"></button></div></div>`;
+  if (c.t === 'seg') return `<div class="ctl"><div class="lab"><div>${c.label}${hint}</div></div><div class="opts">${c.opts.map(([v, l]) => `<button data-k="${k}" data-t="seg" data-v="${v}" aria-pressed="${String(cfg[k]) === String(v)}">${l}</button>`).join('')}</div></div>`;
+  if (c.t === 'range') { const pct = (cfg[k] - c.min) / (c.max - c.min) * 100; return `<div class="ctl"><div class="lab"><div>${c.label}${hint}</div><span class="hintx" id="rv-${k}">${c.fmt(cfg[k])}</span></div><input type="range" data-k="${k}" min="${c.min}" max="${c.max}" step="${c.step}" value="${cfg[k]}" style="--pct:${pct}%" aria-label="${c.label}"></div>`; }
+  if (c.t === 'color') return `<div class="ctl"><div class="lab"><div>${c.label}</div></div><input type="color" data-k="${k}" value="${esc(cfg.accent)}" aria-label="${c.label}"></div>`;
+  if (c.t === 'swatch') {
+    const sw = [['album', 'Album'], ['mono', 'Mono'], ['neon', 'Neon'], ['sunset', 'Sunset'], ['ocean', 'Ocean'], ['forest', 'Forest'], ['sakura', 'Sakura'], ['ember', 'Ember'], ['ice', 'Ice'], ['custom', 'Custom']];
+    return `<div class="ctl"><div class="lab"><div>${c.label}${hint}</div></div><div class="sw">${sw.map(([v, l]) => {
+      const p = v === 'custom' ? themePal('custom') : v === 'album' ? albumPal : THEMES[v];
+      const bgc = v === 'custom' && cfg.theme !== 'custom' ? 'conic-gradient(red,yellow,lime,cyan,blue,magenta,red)' : `conic-gradient(from 200deg,rgb(${p[0].map(Math.round)}),rgb(${p[1].map(Math.round)}),rgb(${p[2].map(Math.round)}),rgb(${p[0].map(Math.round)}))`;
+      return `<button data-k="theme" data-t="seg" data-v="${v}" aria-pressed="${cfg.theme === v}"><i style="background:${bgc}"></i>${l}</button>`; }).join('')}</div></div>`;
+  }
+  return '';
+}
+function renderSet() {
+  if (!setOpen) return;
+  const body = $('#setbody'), keep = body.scrollTop;
+  if (wizStep >= 0) {
+    $('#settitle').textContent = 'Setup';
+    const dots = `<div class="dots">${STEPS.map((_, i) => `<i class="${i === wizStep ? 'on' : ''}"></i>`).join('')}</div>`;
+    if (wizStep === 0) body.innerHTML = `<div class="intro"><h2>Make it yours</h2><p>A few quick choices for how Now Playing looks on this screen. Everything changes live behind this panel, so you can see it right away.</p><p>You can change all of it later with the gear icon${isMobile ? '' : ' or the S key'}.</p></div>` + dots;
+    else { const [title, keys] = STEPS[wizStep]; body.innerHTML = `<div class="grp"><h4 style="font-size:20px;color:#fff;font-weight:700;margin-bottom:12px">${title}</h4>${keys.map(ctlHtml).join('')}</div>` + dots; }
+    $('#setfoot').hidden = false;
+    $('#wback').textContent = wizStep === 0 ? 'Skip' : 'Back';
+    $('#wnext').textContent = wizStep === 0 ? 'Start' : wizStep === STEPS.length - 1 ? 'Done' : 'Next';
+  } else {
+    $('#settitle').textContent = 'Settings'; $('#setfoot').hidden = true;
+    body.innerHTML = GROUPS.map(([g, keys]) => `<div class="grp"><h4>${g}</h4>${keys.map(ctlHtml).join('')}</div>`).join('') +
+      '<div class="links"><button id="rewiz">Run the setup again</button><button id="resetcfg">Reset to defaults</button></div>';
+    $('#rewiz').onclick = () => openSet(0);
+    $('#resetcfg').onclick = () => { Object.assign(cfg, DEF, { style: 'halo' }); saveCfg(); applyCfg(); renderSet(); toast('Back to defaults'); };
+  }
+  body.scrollTop = keep;
+  body.querySelectorAll('[data-t=toggle]').forEach(b => b.onclick = () => setCfg(b.dataset.k, !cfg[b.dataset.k]));
+  body.querySelectorAll('[data-t=seg]').forEach(b => b.onclick = () => { const k = b.dataset.k, v = b.dataset.v; setCfg(k, typeof DEF[k] === 'number' ? +v : v); });
+  body.querySelectorAll('input[type=range]').forEach(i => {
+    const k = i.dataset.k, c = CTL[k];
+    i.oninput = () => { cfg[k] = +i.value; saveCfg(); i.style.setProperty('--pct', (cfg[k] - c.min) / (c.max - c.min) * 100 + '%'); $('#rv-' + k).textContent = c.fmt(cfg[k]); applyCfg(); };
+  });
+  body.querySelectorAll('input[type=color]').forEach(i => i.oninput = () => { cfg.accent = i.value; saveCfg(); applyPalette(); });
+}
+function openSet(step = -1) {
+  if (libOpen) closeLib();
+  setOpen = true; wizStep = step; if (canLive) $('#golive').hidden = true; $('#set').classList.toggle('wiz', step >= 0);
+  $('#set').classList.add('open'); if (step < 0) $('#scrim').classList.add('on');
+  renderSet(); $('#setbody').scrollTop = 0; wakeUi(); size();
+}
+function closeSet() {
+  if (wizStep >= 0) store.set('setupDone', true);
+  setOpen = false; wizStep = -1; $('#set').classList.remove('open'); $('#scrim').classList.remove('on'); wakeUi();
+  if (canLive && !live && !golaterHit) showGo(true);
+  size();
+}
+$('#setbtn').onclick = () => setOpen ? closeSet() : openSet();
+$('#setclose').onclick = closeSet;
+$('#scrim').addEventListener('click', () => { if (setOpen) closeSet(); });
+$('#wback').onclick = () => { if (wizStep === 0) { closeSet(); toast('You can run the setup again in Settings'); } else { wizStep--; renderSet(); $('#setbody').scrollTop = 0; } };
+$('#wnext').onclick = () => { if (wizStep >= STEPS.length - 1) { closeSet(); toast('All set – enjoy'); } else { wizStep++; renderSet(); $('#setbody').scrollTop = 0; } };
+addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('input')) return;
+  if (e.key === 'Escape' && setOpen) closeSet();
+  else if (e.key.toLowerCase() === 's' && !e.ctrlKey && !e.metaKey) setOpen ? closeSet() : openSet();
+});
+
 /* ---------- Windows / desktop: real audio, fullscreen, keyboard ---------- */
 const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
 const canLive = !isMobile && !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
@@ -549,6 +743,8 @@ const showGo = on => { if (canLive && (autoTried || !on)) $('#golive').hidden = 
 // the Windows app calls this on load with a trusted gesture: live audio starts without any picker
 window.npAutoLive = async () => { autoTried = true; if (!live && !$('#player').hidden) await startLive(); if (!live) showGo(true); };
 $('#golivebtn').onclick = () => startLive();
+let golaterHit = false;
+$('#golater').onclick = () => { golaterHit = true; $('#golive').hidden = true; toast('Start it any time with the Live audio button or L'); };
 if (!isMobile && document.fullscreenEnabled) $('#fs').hidden = false;
 if (!isMobile) $('#hint').textContent = 'Move the mouse for controls · Space play/pause · ← → skip · F fullscreen · L live audio';
 async function startLive() {
@@ -585,7 +781,7 @@ function readLive(now, dt) {
   for (let i = 0; i < N; i++) {
     const [a, b] = L.bands[i]; let m = 0;
     for (let k = a; k < b; k++) if (L.fd[k] > m) m = L.fd[k];
-    const tgt = Math.min(1.1, (m / 255) ** 1.7 * 1.25);
+    const tgt = Math.min(1.1, (m / 255) ** 1.7 * 1.25 * cfg.intensity);
     lv[i] += (tgt - lv[i]) * (tgt > lv[i] ? .6 : .14);
   }
   // beat detection: a sudden jump in bass energy above its recent average
@@ -621,19 +817,67 @@ $('#fs').onclick = toggleFs;
 /* ---------- canvases ---------- */
 const fx = $('#fx'), fc = fx.getContext('2d'), vz = $('#viz'), vc = vz.getContext('2d'), wrap = $('.artwrap');
 let W, H, VW, VH, dpr, A = { x: 0, y: 0, s: 0 };
+const probe = document.createElement('div');
+probe.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+document.body.append(probe);
+let zCur = 1;
+const rootCss = document.documentElement.style, setVar = (k, v) => rootCss.setProperty(k, v);
+function layout(vw, vh) {
+  const pl = $('#player'), side = $('.side');
+  if (pl.hidden) return;
+  const cs = getComputedStyle(probe), st = parseFloat(cs.paddingTop) || 0, sb = parseFloat(cs.paddingBottom) || 0, sl = parseFloat(cs.paddingLeft) || 0, sr = parseFloat(cs.paddingRight) || 0;
+  // automatic scale: a 4K screen gets bigger type, a small window smaller; the user's size setting on top
+  const mini = cfg.layout === 'min';
+  let L = cfg.layout === 'side' ? 'side' : cfg.layout === 'stack' || mini ? 'stack' : (vw / vh >= 1.12 && vw >= 420 ? 'side' : 'stack');
+  if (L === 'side' && vw < 400) L = 'stack';
+  let z = (isMobile ? 1 : Math.max(.8, Math.min(2.2, L === 'side' ? Math.min(vw / 1280, vh / 820) : Math.min(vw / 760, vh / 1100)))) * cfg.scale;
+  const de = document.documentElement;
+  de.classList.toggle('L-side', L === 'side'); de.classList.toggle('L-stack', L === 'stack'); de.classList.toggle('L-min', mini);
+  const clk = $('#clock'); setVar('--zc', Math.min(1.4, z));
+  const clockH = cfg.clock ? clk.getBoundingClientRect().height + Math.max(10, vh * .02) : 0;
+  const padX = Math.max(14, Math.min(80, vw * .04)), padY = Math.max(12, Math.min(70, vh * .045));
+  const padT = st + padY + clockH, padB = sb + padY;
+  // a side panel (settings, playlists) on a wide screen: re-centre everything in the space that's left
+  const panel = (setOpen || libOpen) && vw >= 900 && vw / vh >= 1.25 && vw - 420 > 560 ? 420 : 0;
+  setVar('--panel', panel + 'px');
+  const aw = vw - sl - sr - padX * 2 - panel, ah = vh - padT - padB;
+  setVar('--padX', padX + 'px'); setVar('--padT', padT + 'px'); setVar('--padB', padB + 'px');
+  const measure = () => {
+    const extra = [...side.querySelectorAll('div.chrome')].reduce((t, c) => t + Math.max(0, c.scrollHeight - c.offsetHeight), 0);
+    return side.getBoundingClientRect().height + extra * zCur;
+  };
+  for (let pass = 0; pass < 3; pass++) {
+    zCur = z; setVar('--z', z);
+    if (L === 'side') {
+      const gap = Math.max(18, Math.min(150, vw * .05));
+      const sideV = Math.min(aw * .52, Math.max(280 * z, Math.min(620 * z, aw * .36)));
+      setVar('--sidew', sideV / z + 'px'); setVar('--gap', gap + 'px');
+      const art = Math.max(120, Math.min(ah, aw - gap - sideV, 980 * z) * cfg.artk);
+      setVar('--arts', art + 'px');
+      const h = measure();
+      if (h > ah && z > .62) { z = Math.max(.62, z * ah / h * .98); continue; }
+    } else {
+      const sideV = Math.min(aw, (mini ? 520 : 440) * z);
+      setVar('--sidew', sideV / z + 'px');
+      const gapV = Math.max(12, Math.min(40, vh * .03)); setVar('--gapv', gapV + 'px');
+      const h = measure();
+      let art = Math.min(aw, ah - h - gapV, 1000 * z) * cfg.artk;
+      if (art < ah * .34 && z > .62 && pass < 2) { z = Math.max(.62, z * .86); continue; }
+      art = Math.max(110, art); setVar('--arts', art + 'px');
+      // the text column lines up with the cover, like Apple Music
+      setVar('--sidew', Math.min(aw, Math.max(mini ? 260 * z : sideV, art)) / z + 'px');
+    }
+    break;
+  }
+}
 function size() {
   // Brave/Safari toolbars eat part of the screen: size everything to the area that is actually visible
-  const vv = window.visualViewport, vh = vv ? vv.height : innerHeight, root = document.documentElement.style;
-  root.setProperty('--vh', vh / 100 + 'px');
-  const side = document.querySelector('.side'), pl = document.querySelector('#player');
-  if (side && pl && !pl.hidden && !matchMedia('(orientation:landscape) and (max-height:560px), (min-width:900px) and (min-aspect-ratio:5/4)').matches) {
-    const cs = getComputedStyle(pl), pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
-    const chrome = [...side.querySelectorAll('div.chrome')].reduce((a, c) => a + c.scrollHeight - c.offsetHeight, 0);
-    root.setProperty('--fit', Math.max(140, vh - pad - side.offsetHeight - chrome - 22) + 'px');
-  }
+  const vv = window.visualViewport, vh = vv ? vv.height : innerHeight;
+  setVar('--vh', vh / 100 + 'px');
+  layout(innerWidth, vh);
   dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
   fx.width = W; fx.height = H;
-  VW = vz.clientWidth; VH = vz.clientHeight; vz.width = VW * dpr | 0; vz.height = VH * dpr | 0;
+  VW = vz.clientWidth; VH = vz.clientHeight; const vd = dpr * zCur; vz.width = VW * vd | 0; vz.height = VH * vd | 0;
   const r = wrap.getBoundingClientRect(); A = { x: r.left + r.width / 2, y: r.top + r.height / 2, s: r.width };
 }
 const ro = new ResizeObserver(size); ro.observe(document.body); ro.observe(vz); ro.observe(wrap);
@@ -645,7 +889,7 @@ const N = 48, lv = new Float32Array(N), sd = Array.from({ length: N }, () => [1 
 const P = Array.from({ length: 50 }, () => ({ x: Math.random(), y: Math.random(), z: .3 + Math.random() * .7, s: Math.random() * 6.28, c: Math.random() * 3 | 0 }));
 const rip = [];
 let last = performance.now(), act = 0, tt = 0, scl = .84, rot = 0, lastBeat = -1, glowStr = '', fno = 0, slow = 0, skip = false;
-const W$ = {}; const put = (k, el, prop, v) => { if (W$[k] !== v) { W$[k] = v; if (prop === 'text') el.textContent = v; else el.style[prop] = v; } };
+const W$ = {}; const put = (k, el, prop, v) => { if (W$[k] !== v) { W$[k] = v; if (prop === 'text') el.textContent = v; else if (prop === 'html') el.innerHTML = v; else el.style[prop] = v; } };
 const $art = $('#art'), $disc = $('#disc'), $veil = $('#veil'), $dot = $('#dot'), $fill = $('#fill'), $pos = $('#pos'), $rem = $('#rem');
 // glow sprites for the particles: drawn once per colour, then just stamped
 const spr = [0, 1, 2].map(() => { const c = document.createElement('canvas'); c.width = c.height = 32; return c; });
@@ -660,11 +904,12 @@ const gauss = (x, m, s) => Math.exp(-((x - m) ** 2) / (2 * s * s));
 function frame(now) {
   requestAnimationFrame(frame);
   // if the phone can't hold 60 fps, drop to 30 instead of stuttering
-  if (skip && (fno++ & 1)) return;
+  if ((skip || cfg.saver) && (fno++ & 1)) return;
   const raw = now - last, dt = Math.min(.05, raw / 1000); last = now;
   slow = slow * .95 + (raw > 24 ? 1 : 0) * .05; if (!skip && slow > .5) skip = true;
   if (fno % 20 === 0) { paintSprites(); const r = wrap.getBoundingClientRect(); A = { x: r.left + r.width / 2, y: r.top + r.height / 2, s: r.width }; }
-  if (!skip) fno++;
+  if (!skip && !cfg.saver) fno++;
+  if (cfg.clock && fno % 15 === 0) tickClock();
   const liveKick = live ? readLive(now, dt) : 0;
   act += ((live ? Math.min(1, live.lvl * 7) : !canLive && S.playing ? 1 : 0) - act) * Math.min(1, dt * (live ? 6 : 2));
   tt += dt * (.2 + act * .8);
@@ -683,7 +928,7 @@ function frame(now) {
   for (let i = 0; i < N && !live && !canLive; i++) {
     const f = i / (N - 1), [a, b, c] = sd[i];
     const n = .5 + .5 * Math.sin(tt * a * 3.2 + b) * Math.sin(tt * c * 2.3 + b * 1.7);
-    const tgt = act * (.06 + (.95 - f * .55) * .42 * n * swell + kick * Math.max(0, 1 - f * 2.4) * .85 + snare * gauss(f, .42, .14) * .6 + hat * Math.max(0, f - .55) * 1.1);
+    const tgt = cfg.intensity * act * (.06 + (.95 - f * .55) * .42 * n * swell + kick * Math.max(0, 1 - f * 2.4) * .85 + snare * gauss(f, .42, .14) * .6 + hat * Math.max(0, f - .55) * 1.1);
     lv[i] += (tgt - lv[i]) * (tgt > lv[i] ? .5 : .1);
   }
   for (let i = 1; i < N - 1; i++) lv[i] = lv[i] * .6 + (lv[i - 1] + lv[i + 1]) * .2;
@@ -692,25 +937,26 @@ function frame(now) {
   const base = !S.playing && !live ? .84 : mode === 'vinyl' ? .64 : 1;
   scl += (base - scl) * Math.min(1, dt * 5);
   rot = mode === 'vinyl' ? rot + dt * 8 / 60 * 360 * act : rot * .9; // 8 rpm: slow, calm spin
-  const sc = (scl * (1 + kick * .035)).toFixed(3);
+  const kI = Math.min(1.4, kick * cfg.intensity);
+  const sc = (scl * (1 + kI * .035)).toFixed(3);
   put('art', $art, 'transform', `scale(${sc}) rotate(${(rot % 360).toFixed(1)}deg)`);
   put('disc', $disc, 'transform', `scale(${sc})`);
   const g = rgb(lite(pal[0], .1).map(Math.round), .5);
-  if (g !== glowStr) { glowStr = g; document.documentElement.style.setProperty('--glow', g); }
+  if (g !== glowStr) { glowStr = g; setVar('--glow', g); pal.forEach((c, i) => setVar('--p' + i, c.map(Math.round).join(','))); }
   put('veil', $veil, 'opacity', (Math.round((.95 - kick * .2 - act * .05) * 50) / 50).toFixed(2));
   put('dot', $dot, 'opacity', (Math.round((.25 + kick * .75) * 10) / 10).toFixed(1));
   put('fill', $fill, 'transform', `scaleX(${(p / S.dur).toFixed(4)})`);
   put('pos', $pos, 'text', fmt(p)); put('rem', $rem, 'text', '-' + fmt(S.dur - p));
 
-  drawFx(dt, kick);
-  drawViz(kick);
+  drawFx(dt, kI);
+  drawViz(kI);
 }
 
 function drawFx(dt, kick) {
   fc.setTransform(1, 0, 0, 1, 0, 0); fc.clearRect(0, 0, W, H);
   fc.globalCompositeOperation = 'lighter';
   // dust drifting up through the light
-  const many = mode === 'aura' ? 1 : .6;
+  const many = !cfg.particles ? 0 : (mode === 'aura' ? 1 : .6) * (cfg.saver ? .4 : 1);
   for (let i = 0; i < P.length * many; i++) {
     const q = P[i];
     q.y -= dt * (.012 + .03 * q.z) * (.3 + act); q.s += dt * 1.3;
@@ -721,6 +967,7 @@ function drawFx(dt, kick) {
   }
   fc.globalAlpha = 1;
   // shockwaves on the beat
+  if (!cfg.rings) rip.length = 0;
   for (let i = rip.length - 1; i >= 0; i--) {
     const k = rip[i]; k.t += dt / (k.big ? 1.6 : 1.1);
     if (k.t >= 1) { rip.splice(i, 1); continue; }
@@ -729,7 +976,8 @@ function drawFx(dt, kick) {
     fc.lineWidth = (k.big ? 3 : 1.5) * (1 - k.t) + .5;
     fc.beginPath();
     if (mode === 'vinyl') fc.arc(A.x, A.y, half + grow, 0, 6.2832);
-    else if (fc.roundRect) fc.roundRect(A.x - half - grow, A.y - half - grow, (half + grow) * 2, (half + grow) * 2, 16 + grow * .6);
+    else if (cfg.shape === 'circle') fc.arc(A.x, A.y, half + grow, 0, 6.2832);
+    else if (fc.roundRect) fc.roundRect(A.x - half - grow, A.y - half - grow, (half + grow) * 2, (half + grow) * 2, (cfg.shape === 'square' ? 3 : 16) + grow * .6);
     else fc.rect(A.x - half - grow, A.y - half - grow, (half + grow) * 2, (half + grow) * 2);
     fc.stroke();
   }
@@ -753,7 +1001,7 @@ function drawFx(dt, kick) {
 
 function drawViz(kick) {
   if (!VW) return;
-  vc.setTransform(dpr, 0, 0, dpr, 0, 0); vc.clearRect(0, 0, VW, VH);
+  vc.setTransform(dpr * zCur, 0, 0, dpr * zCur, 0, 0); vc.clearRect(0, 0, VW, VH);
   const hi = lite(pal[1], .6), lo = lite(pal[0], .45), mid = VH / 2;
   vc.globalCompositeOperation = 'lighter';
   if (mode === 'halo') {
@@ -806,9 +1054,9 @@ async function boot() {
     catch (e) { $('#err').textContent = 'Sign-in failed: ' + e.message; }
     history.replaceState(null, '', REDIRECT);
   }
-  if (store.get('tok')) { $('#player').hidden = false; setPlaying(false); wake(); poll(); wakeUi(); showGo(!live); }
+  if (store.get('tok')) { $('#player').hidden = false; setPlaying(false); wake(); poll(); wakeUi(); showGo(!live); if (!store.get('setupDone')) setTimeout(() => openSet(0), 900); }
   else $('#setup').hidden = false;
-  size(); requestAnimationFrame(frame);
+  applyCfg(); requestAnimationFrame(frame);
 }
 boot();
 }
