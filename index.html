@@ -93,7 +93,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:12p
 /* ---------- player ---------- */
 /* layout: JS measures the visible area and sets --arts (cover), --sidew (text column), --z (scale), gaps and padding,
    so the whole group is always centred, from a phone to a 32:9 ultrawide or a vertical monitor */
-#player{position:fixed;left:0;right:0;top:0;height:calc(var(--vh) * 100);display:grid;justify-content:center;align-content:center;justify-items:center;align-items:center;
+#player{position:fixed;left:0;right:0;top:0;height:calc(var(--vh) * 100);display:grid;justify-content:var(--jc,center);align-content:var(--ac,center);justify-items:center;align-items:center;
   grid-template-columns:auto;row-gap:var(--gapv,20px);column-gap:var(--gap,60px);
   padding:var(--padT,20px) calc(var(--sar) + var(--padX,20px) + var(--panel,0px)) var(--padB,20px) calc(var(--sal) + var(--padX,20px))}
 .L-side #player{grid-template-columns:auto auto}
@@ -104,16 +104,16 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:12p
 #disc{position:absolute;inset:0;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .5s;
   background:radial-gradient(circle,#0b0b0d 0 3.2%,rgba(255,255,255,.35) 3.4% 3.9%,transparent 4.1%),repeating-radial-gradient(circle,rgba(0,0,0,0) 0 3px,rgba(0,0,0,.13) 3.5px 4px);
   mask:radial-gradient(circle,#000 0 30%,transparent 30.5%,transparent 31%,#000 31.5%);-webkit-mask:radial-gradient(circle,#000 0 30%,transparent 30.5%,transparent 31%,#000 31.5%)}
-.vinyl #art{border-radius:50%}
+.artwrap.vinyl #art{border-radius:50%!important}
 .vinyl #disc{opacity:1}
 #idle{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--dim);font-size:15px;border-radius:16px;background:rgba(255,255,255,.06)}
 #idle[hidden]{display:none}
 .side{width:var(--sidew,380px);zoom:var(--z,1);display:flex;flex-direction:column}
 /* lyrics block: replaces the visualizer strip, current line big and bright, the rest fading out */
-#lyr{display:none;position:relative;width:100%;height:210px;margin:14px 0 6px;overflow:hidden;
+#lyr{display:none;position:relative;width:100%;height:calc(210px * var(--vizk,1));margin:14px 0 6px;overflow:hidden;
   -webkit-mask:linear-gradient(180deg,transparent,#000 22%,#000 70%,transparent);mask:linear-gradient(180deg,transparent,#000 22%,#000 70%,transparent)}
 .m-lyrics #lyr{display:block}.m-lyrics #viz{display:none}
-.L-side #lyr{height:300px;margin:18px 0 8px}.L-min #lyr{height:170px}
+.L-side #lyr{height:calc(300px * var(--vizk,1));margin:18px 0 8px}.L-min #lyr{height:calc(170px * var(--vizk,1))}
 #lyrin{position:absolute;left:0;right:0;top:0;transition:transform .6s cubic-bezier(.25,1,.35,1);will-change:transform}
 #lyrin p{margin:0;padding:6px 0;font-size:22px;line-height:1.22;font-weight:700;letter-spacing:-.2px;color:rgba(255,255,255,.3);
   transform-origin:left center;transform:scale(.9);transition:color .45s,transform .45s cubic-bezier(.3,1.3,.5,1),filter .45s,opacity .45s;filter:blur(.6px);cursor:pointer;overflow-wrap:anywhere}
@@ -126,20 +126,22 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:12p
 #lyr.scroll #lyrin{position:static;transform:none!important}
 .lyrmsg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--dim);font-size:15px;padding:0 10px}
 .lyrsrc{position:absolute;right:0;bottom:2px;font-size:10px;color:rgba(255,255,255,.3);pointer-events:none}
-.L-side #title{font-size:30px;letter-spacing:-.5px}.L-side #artist{font-size:21px;margin-top:3px}.L-side #viz{height:100px;margin:18px 0 8px}.L-side .ctrl{margin:14px 0 18px}
+.L-side #title{font-size:calc(30px * var(--tk,1));letter-spacing:-.5px}.L-side #artist{font-size:calc(21px * var(--tka,1));margin-top:3px}.L-side #viz{height:calc(100px * var(--vizk,1));margin:18px 0 8px}.L-side .ctrl{margin:14px 0 18px}
 .L-min .meta{justify-content:center}.L-min .meta .txt{display:none}.L-min #viz{margin-top:0}
 .meta{display:flex;align-items:center;gap:12px}
 .meta .txt{flex:1;overflow:hidden}
-#title{font:700 23px/1.2 -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;
+#title{font:var(--tw,700) calc(23px * var(--tk,1))/1.2 -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;
   -webkit-mask:linear-gradient(90deg,#000 88%,transparent);mask:linear-gradient(90deg,#000 88%,transparent)}
 #title:not(.marq){-webkit-mask:none;mask:none;text-overflow:ellipsis}
 #title span{display:inline-block}
 #title.marq span{animation:marq var(--md,10s) ease-in-out infinite alternate}
 @keyframes marq{0%,18%{transform:translateX(0)}82%,100%{transform:translateX(var(--mx))}}
-#artist{font-size:19px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;font-weight:500}
+#album{display:none;font-size:calc(14px * var(--tka,1));color:rgba(255,255,255,.45);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.showalbum #album{display:block}
+#artist{font-size:calc(19px * var(--tka,1));color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;font-weight:500}
 .iconbtn{width:34px;height:34px;border-radius:50%;background:var(--glass);display:grid;place-items:center;flex:none}
 .iconbtn svg{width:18px;height:18px;fill:#fff}
-#viz{height:80px;width:100%;margin:12px 0 4px}
+#viz{height:calc(80px * var(--vizk,1));width:100%;margin:12px 0 4px}
 .chrome{transition:opacity .6s ease,transform .7s cubic-bezier(.3,1,.4,1),max-height .9s cubic-bezier(.4,0,.2,1);max-height:420px;overflow:hidden}
 .iconbtn.chrome{max-height:none;overflow:visible}
 .calm .chrome{opacity:0;transform:translateY(10px);pointer-events:none}
@@ -167,7 +169,21 @@ body.calm{cursor:none}
 .pill.live-on{background:rgba(30,215,96,.22);box-shadow:inset 0 0 0 1px rgba(30,215,96,.55)}
 .pill.live-on i{background:#1ed760}
 [hidden]{display:none!important}
-.shape-square #art{border-radius:3px}.shape-circle #art{border-radius:50%}
+.shape-rounded #art{border-radius:var(--rad,16px)}.shape-square #art{border-radius:3px}.shape-circle #art{border-radius:50%}
+/* more looks */
+.tcase-upper #title{text-transform:uppercase;letter-spacing:.06em}.tcase-upper #artist{text-transform:uppercase;letter-spacing:.08em;font-size:calc(15px * var(--tka,1))}
+.tint #title{color:rgb(var(--tint,255,255,255))}
+.tc .meta{flex-direction:column;align-items:stretch;gap:10px}.tc .meta .txt{text-align:center}.tc .tools{justify-content:center}.tc #title.marq{-webkit-mask:none;mask:none}
+.ctl-compact .foot,.ctl-compact #device{display:none!important}.ctl-compact .ctrl{margin-bottom:4px}
+.prog-thick .bar{height:10px;border-radius:5px}.prog-hidden .bar,.prog-hidden .times{display:none}
+.reflect #art{-webkit-box-reflect:below 6px linear-gradient(transparent 60%,rgba(0,0,0,.34))}
+.card .side{background:rgba(18,14,26,.38);-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);border:1px solid rgba(255,255,255,.1);border-radius:26px;padding:18px 20px 14px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.nodevice #device{display:none}
+#amb img:nth-child(1){animation-duration:calc(38s * var(--bgk,1))!important}#amb img:nth-child(2){animation-duration:calc(29s * var(--bgk,1))!important}
+.bg-still #amb img{animation-play-state:paused!important}
+.clock-bottom #clock{top:auto;bottom:calc(var(--sab) + 16px)}
+.clock-behind #clock{top:50%;transform:translateY(-50%);white-space:nowrap;font-size:min(34vmin,17vw,560px);font-weight:800;letter-spacing:-.04em;color:rgba(255,255,255,.07);text-shadow:none}
+.clock-behind #clock small{display:none}
 .no-glow #art{box-shadow:0 14px 34px rgba(0,0,0,.45)}
 .no-grain #grain{display:none}
 .bg-gradient #amb img,.bg-solid #amb img{display:none}
@@ -191,7 +207,7 @@ body,#title,#clock,.sheet h3{font-family:var(--font,-apple-system,BlinkMacSystem
   </div>
   <div class="side">
     <div class="meta">
-      <div class="txt"><div id="title"><span>—</span></div><div id="artist">&nbsp;</div></div>
+      <div class="txt"><div id="title"><span>—</span></div><div id="artist">&nbsp;</div><div id="album"></div></div>
       <div class="tools chrome">
       <button class="iconbtn" id="libbtn" aria-label="Your playlists (P)"><svg viewBox="0 0 24 24"><path d="M3 5h13v2H3zm0 5h13v2H3zm0 5h8v2H3zm15-6v7.3a3 3 0 1 0 2 2.7V11h2V9z"/></svg></button>
       <button class="iconbtn" id="setbtn" aria-label="Settings (S)"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.7a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.7h4l.4-2.7a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
@@ -287,7 +303,18 @@ body,#title,#clock,.sheet h3{font-family:var(--font,-apple-system,BlinkMacSystem
 .sh-foot button{flex:1;min-height:46px;border-radius:14px;font-weight:700;font-size:15px;background:rgba(255,255,255,.12)}
 .sh-foot .next{background:#fff;color:#000}
 .sheet.wiz{height:calc(var(--vh) * 60)}
-.grp{margin:6px 6px 18px}
+.grp{margin:6px 6px 18px;scroll-margin-top:58px}
+.snav{position:sticky;top:0;z-index:2;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 6px 12px;margin:0 -10px;padding-inline:16px;
+  background:linear-gradient(rgba(26,22,32,.97) 75%,rgba(26,22,32,0))}
+.snav::-webkit-scrollbar{display:none}
+.snav button{flex:none;padding:7px 13px;border-radius:16px;background:rgba(255,255,255,.1);font-size:13px;font-weight:600;min-height:34px}
+.pre{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;margin-top:10px}
+.pre button{border-radius:14px;padding:8px;text-align:left;background:rgba(255,255,255,.07);display:flex;flex-direction:column;gap:7px;transition:background .2s,box-shadow .2s}
+.pre button[aria-pressed=true]{box-shadow:0 0 0 2px #fff;background:rgba(255,255,255,.12)}
+.pre i{display:block;height:58px;border-radius:9px;position:relative;overflow:hidden}
+.pre i::after{content:"";position:absolute;left:12%;top:22%;width:30%;aspect-ratio:1;border-radius:4px;background:rgba(255,255,255,.85);box-shadow:0 4px 10px rgba(0,0,0,.3)}
+.pre i.round::after{border-radius:50%}.pre i.small::after{width:16%;left:auto;right:8%;top:auto;bottom:10%}
+.pre b{font-size:14px;padding:0 2px}.pre span{font-size:11.5px;color:var(--dim);padding:0 2px 2px;line-height:1.3}
 .grp h4{margin:0 0 8px 4px;font-size:13px;font-weight:600;color:var(--dim);text-transform:none}
 .ctl{background:rgba(255,255,255,.07);border-radius:14px;padding:12px 14px;margin-bottom:8px}
 .ctl .lab{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px;font-weight:600}
@@ -350,7 +377,16 @@ const store = {
 };
 /* ---------- settings: everything the look is made of ---------- */
 const DEF = { theme: 'album', accent: '#7c5cff', bg: 'living', style: store.get('mode2', 'halo'), intensity: 1, layout: 'auto', shape: 'rounded',
-  artk: 1, scale: 1, font: 'system', particles: true, grain: true, rings: true, glow: true, clock: false, hide: 5, saver: false };
+  artk: 1, scale: 1, font: 'system', particles: true, grain: true, rings: true, glow: true, clock: false, hide: 5, saver: false,
+  // sizing and position
+  size: 1, hpos: 'center', vpos: 'center', gapk: 1, talign: 'left', card: false,
+  // cover
+  radius: 16, reflect: false, tilt: false, spin: 8,
+  // text
+  tweight: 'bold', tcase: 'normal', tcolor: 'white', titlek: 1, showalbum: false,
+  // visualizer, background, controls, clock, effects
+  vizh: 1, bars: 34, bgbright: 1, bgmotion: 'normal', controls: 'full', progress: 'thin', showdevice: true,
+  clockpos: 'top', clock24: 'auto', clocksec: false, clockdate: true, partk: 1, dimpause: true, preset: 'classic' };
 const cfg = Object.assign({}, DEF, store.get('cfg', {}));
 const saveCfg = () => store.set('cfg', cfg);
 let setOpen = false, wizStep = -1, booted = false;
@@ -412,6 +448,7 @@ function apply(d) {
     S.id = item.id;
     setTitle(item.name);
     $('#artist').textContent = item.artists ? item.artists.map(a => a.name).join(', ') : (item.show ? item.show.name : '');
+    $('#album').textContent = item.album ? item.album.name : '';
     const imgs = (item.album && item.album.images) || item.images || (item.show && item.show.images) || [];
     if (imgs[0]) loadArt(imgs[0].url);
     bpm = store.get('bpm_' + item.id, store.get('bpm_last', 120)); $('#bpm').textContent = Math.round(bpm);
@@ -442,7 +479,11 @@ const fmt = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.fl
 
 /* ---------- immersive: controls drift away when you stop touching ---------- */
 let calmT;
-function wakeUi() { $('#player').classList.remove('calm'); document.body.classList.remove('calm'); clearTimeout(calmT); if (!cfg.hide) return; calmT = setTimeout(() => { if ((S.playing || live) && !setOpen && !libOpen) { $('#player').classList.add('calm'); document.body.classList.add('calm'); } }, cfg.hide * 1000); }
+function wakeUi() {
+  $('#player').classList.remove('calm'); document.body.classList.remove('calm'); clearTimeout(calmT);
+  const hover = cfg.controls === 'hover'; if (!cfg.hide && !hover) return;
+  calmT = setTimeout(() => { if ((S.playing || live || hover) && !setOpen && !libOpen) { $('#player').classList.add('calm'); document.body.classList.add('calm'); } }, hover ? 1600 : cfg.hide * 1000);
+}
 ['pointerdown', 'pointermove', 'keydown'].forEach(e => addEventListener(e, wakeUi, { passive: true }));
 
 /* ---------- colours from the cover ---------- */
@@ -637,34 +678,86 @@ const FONTS = {
   mono: ['JetBrains Mono', 'JetBrains+Mono:wght@200;400;600;700'],
   round: ['Nunito', 'Nunito:wght@200;400;600;700;800']
 };
+const PRESETS = [
+  ['classic', 'Classic', 'Album colours on a living cover', {}],
+  ['minimal', 'Minimal desk', 'Black, quiet, a clock on top', { theme: 'mono', bg: 'solid', layout: 'min', controls: 'hover', clock: true, particles: false, rings: false, grain: false, glow: false, shape: 'square', font: 'grotesk', tweight: 'regular', talign: 'center' }],
+  ['neon', 'Neon club', 'Loud colours, big reaction', { theme: 'neon', bg: 'gradient', style: 'aura', intensity: 1.4, partk: 2.2, tweight: 'black', tcase: 'upper', tcolor: 'tint', font: 'grotesk', bgmotion: 'fast' }],
+  ['vinyl', 'Vinyl lounge', 'Warm and slow, a spinning record', { style: 'vinyl', spin: 6, font: 'serif', bgmotion: 'slow', partk: .6, card: true }],
+  ['oled', 'OLED night', 'Pure black, a huge faint clock', { theme: 'mono', bg: 'solid', clock: true, clockpos: 'behind', glow: false, particles: false, grain: false, rings: false, tweight: 'regular', layout: 'min', artk: .62, controls: 'hover', talign: 'center' }],
+  ['karaoke', 'Karaoke', 'Big synced lyrics', { style: 'lyrics', layout: 'side', vizh: 1.5, artk: .8, titlek: .9, card: true }],
+  ['widget', 'Corner widget', 'A small player in a corner', { size: .45, hpos: 'right', vpos: 'bottom', layout: 'side', controls: 'compact', card: true, particles: false, rings: false }],
+  ['gallery', 'Gallery', 'A huge cover and nothing else', { layout: 'min', controls: 'hover', shape: 'square', reflect: true, tilt: true, particles: false, rings: false, talign: 'center', vizh: .6 }]
+];
 const CTL = {
+  preset: { t: 'preset', label: 'Start from a look', hint: 'A starting point – change anything afterwards' },
   theme: { t: 'swatch', label: 'Colours', hint: 'Album colours change with every song' },
   accent: { t: 'color', label: 'Your colour', when: () => cfg.theme === 'custom' },
+  tcolor: { t: 'seg', label: 'Title colour', opts: [['white', 'White'], ['tint', 'Tinted']] },
   bg: { t: 'seg', label: 'Background', opts: [['living', 'Living cover'], ['gradient', 'Gradient'], ['solid', 'Pure black']] },
+  bgbright: { t: 'range', label: 'Background brightness', min: .4, max: 1.6, step: .05, fmt: pct, when: () => cfg.bg !== 'solid' },
+  bgmotion: { t: 'seg', label: 'Background motion', opts: [['still', 'Still'], ['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']], when: () => cfg.bg === 'living' },
   style: { t: 'seg', label: 'Visualizer', hint: 'Lyrics shows synced lyrics where the visualizer would be', opts: [['halo', 'Halo'], ['vinyl', 'Vinyl'], ['aura', 'Aura'], ['lyrics', 'Lyrics']] },
-  intensity: { t: 'range', label: 'Reaction strength', min: .4, max: 1.6, step: .05, fmt: v => Math.round(v * 100) + '%' },
-  layout: { t: 'seg', label: 'Layout', hint: 'Auto picks side by side on wide screens and stacked on tall ones', opts: [['auto', 'Auto'], ['stack', 'Stacked'], ['side', 'Side by side'], ['min', 'Minimal']] },
+  intensity: { t: 'range', label: 'Reaction strength', min: .4, max: 1.6, step: .05, fmt: pct },
+  vizh: { t: 'range', label: 'Visualizer / lyrics height', min: .5, max: 2.2, step: .05, fmt: pct },
+  bars: { t: 'range', label: 'Number of bars', min: 12, max: 72, step: 2, fmt: v => v, when: () => cfg.style === 'halo' },
+  spin: { t: 'range', label: 'Record speed', min: 0, max: 33, step: 1, fmt: v => v ? v + ' rpm' : 'Still', when: () => cfg.style === 'vinyl' },
   shape: { t: 'seg', label: 'Cover shape', opts: [['rounded', 'Rounded'], ['square', 'Square'], ['circle', 'Round']] },
-  artk: { t: 'range', label: 'Cover size', min: .55, max: 1, step: .01, fmt: v => Math.round(v * 100) + '%' },
-  scale: { t: 'range', label: 'Text & controls size', min: .75, max: 1.4, step: .05, fmt: v => Math.round(v * 100) + '%' },
-  font: { t: 'seg', label: 'Font', opts: [['system', 'System'], ['grotesk', 'Modern'], ['serif', 'Elegant'], ['mono', 'Mono'], ['round', 'Rounded']] },
-  particles: { t: 'toggle', label: 'Floating light' },
-  rings: { t: 'toggle', label: 'Beat rings' },
+  radius: { t: 'range', label: 'Corner roundness', min: 4, max: 60, step: 1, fmt: v => v + ' px', when: () => cfg.shape === 'rounded' },
+  artk: { t: 'range', label: 'Cover size', min: .4, max: 1, step: .01, fmt: pct },
   glow: { t: 'toggle', label: 'Cover glow' },
+  reflect: { t: 'toggle', label: 'Reflection', hint: 'A mirror image under the cover' },
+  tilt: { t: 'toggle', label: '3D tilt', hint: 'The cover leans towards your mouse' },
+  font: { t: 'seg', label: 'Font', opts: [['system', 'System'], ['grotesk', 'Modern'], ['serif', 'Elegant'], ['mono', 'Mono'], ['round', 'Rounded']] },
+  tweight: { t: 'seg', label: 'Title weight', opts: [['regular', 'Light'], ['bold', 'Bold'], ['black', 'Heavy']] },
+  tcase: { t: 'seg', label: 'Title style', opts: [['normal', 'Normal'], ['upper', 'UPPERCASE']] },
+  titlek: { t: 'range', label: 'Title size', min: .7, max: 1.8, step: .05, fmt: pct },
+  talign: { t: 'seg', label: 'Text alignment', opts: [['left', 'Left'], ['center', 'Centre']] },
+  showalbum: { t: 'toggle', label: 'Show album name' },
+  layout: { t: 'seg', label: 'Layout', hint: 'Auto picks side by side on wide screens and stacked on tall ones', opts: [['auto', 'Auto'], ['stack', 'Stacked'], ['side', 'Side by side'], ['min', 'Minimal']] },
+  size: { t: 'range', label: 'Overall size', hint: 'Smaller turns it into a widget – combine with a position', min: .3, max: 1, step: .01, fmt: pct },
+  hpos: { t: 'seg', label: 'Horizontal position', opts: [['left', 'Left'], ['center', 'Centre'], ['right', 'Right']] },
+  vpos: { t: 'seg', label: 'Vertical position', opts: [['top', 'Top'], ['center', 'Middle'], ['bottom', 'Bottom']] },
+  gapk: { t: 'range', label: 'Spacing', min: .3, max: 2.5, step: .05, fmt: pct },
+  scale: { t: 'range', label: 'Text & controls size', min: .7, max: 1.5, step: .05, fmt: pct },
+  card: { t: 'toggle', label: 'Glass card behind the text' },
+  controls: { t: 'seg', label: 'Controls', hint: 'Compact drops the style buttons, On hover shows them only while you move', opts: [['full', 'Full'], ['compact', 'Compact'], ['hover', 'On hover']] },
+  progress: { t: 'seg', label: 'Progress bar', opts: [['thin', 'Thin'], ['thick', 'Thick'], ['hidden', 'Hidden']] },
+  hide: { t: 'seg', label: 'Hide controls after', opts: [[3, '3 s'], [5, '5 s'], [10, '10 s'], [0, 'Never']], when: () => cfg.controls !== 'hover' },
+  showdevice: { t: 'toggle', label: 'Show the playing device' },
+  clock: { t: 'toggle', label: 'Clock' },
+  clockpos: { t: 'seg', label: 'Clock position', opts: [['top', 'Top'], ['bottom', 'Bottom'], ['behind', 'Huge, behind']], when: () => cfg.clock },
+  clock24: { t: 'seg', label: 'Time format', opts: [['auto', 'Automatic'], ['24', '24 h'], ['12', '12 h']], when: () => cfg.clock },
+  clocksec: { t: 'toggle', label: 'Seconds', when: () => cfg.clock },
+  clockdate: { t: 'toggle', label: 'Date', when: () => cfg.clock && cfg.clockpos !== 'behind' },
+  particles: { t: 'toggle', label: 'Floating light' },
+  partk: { t: 'range', label: 'Amount of light', min: .2, max: 2.6, step: .1, fmt: pct, when: () => cfg.particles },
+  rings: { t: 'toggle', label: 'Beat rings' },
   grain: { t: 'toggle', label: 'Film grain' },
-  clock: { t: 'toggle', label: 'Clock', hint: 'A big clock above everything' },
-  hide: { t: 'seg', label: 'Hide controls after', opts: [[3, '3 s'], [5, '5 s'], [10, '10 s'], [0, 'Never']] },
+  dimpause: { t: 'toggle', label: 'Dim when paused', hint: 'Fades the screen after 20 seconds of pause' },
   saver: { t: 'toggle', label: 'Power saver', hint: '30 fps and fewer effects, for laptops on battery' }
 };
-const GROUPS = [['Colours', ['theme', 'accent', 'bg']], ['Visualizer', ['style', 'intensity']], ['Layout', ['layout', 'shape', 'artk', 'scale', 'font']],
-  ['Effects', ['particles', 'rings', 'glow', 'grain']], ['Extras', ['clock', 'hide', 'saver']]];
-const STEPS = [null, ['Pick your colours', ['theme', 'accent', 'bg']], ['How it moves', ['style', 'intensity', 'particles', 'rings']],
-  ['Make it fit', ['layout', 'shape', 'artk', 'scale', 'font']], ['Finishing touches', ['clock', 'glow', 'grain', 'hide', 'saver']]];
+function pct(v) { return Math.round(v * 100) + '%'; }
+const GROUPS = [['Looks', ['preset']], ['Colours', ['theme', 'accent', 'tcolor']], ['Background', ['bg', 'bgbright', 'bgmotion', 'grain']],
+  ['Visualizer', ['style', 'intensity', 'vizh', 'bars', 'spin']], ['Cover', ['shape', 'radius', 'artk', 'glow', 'reflect', 'tilt']],
+  ['Text', ['font', 'tweight', 'tcase', 'titlek', 'talign', 'showalbum']], ['Layout', ['layout', 'size', 'hpos', 'vpos', 'gapk', 'scale', 'card']],
+  ['Controls', ['controls', 'progress', 'hide', 'showdevice']], ['Clock', ['clock', 'clockpos', 'clock24', 'clocksec', 'clockdate']],
+  ['Effects', ['particles', 'partk', 'rings', 'dimpause', 'saver']]];
+const STEPS = [null, ['Start from a look', ['preset']], ['Pick your colours', ['theme', 'accent', 'bg']], ['How it moves', ['style', 'intensity', 'particles', 'rings']],
+  ['Make it fit', ['layout', 'size', 'artk', 'font', 'talign']], ['Finishing touches', ['clock', 'reflect', 'tilt', 'card', 'hide', 'saver']]];
 
 function applyCfg() {
   const de = document.documentElement;
   ['living', 'gradient', 'solid'].forEach(b => de.classList.toggle('bg-' + b, cfg.bg === b));
-  ['square', 'circle'].forEach(sh => de.classList.toggle('shape-' + sh, cfg.shape === sh));
+  ['rounded', 'square', 'circle'].forEach(sh => de.classList.toggle('shape-' + sh, cfg.shape === sh));
+  const tg = (c, on) => de.classList.toggle(c, !!on);
+  tg('tc', cfg.talign === 'center'); tg('ctl-compact', cfg.controls === 'compact'); tg('prog-thick', cfg.progress === 'thick'); tg('prog-hidden', cfg.progress === 'hidden');
+  tg('reflect', cfg.reflect); tg('card', cfg.card); tg('tcase-upper', cfg.tcase === 'upper'); tg('tint', cfg.tcolor === 'tint'); tg('showalbum', cfg.showalbum);
+  tg('nodevice', !cfg.showdevice); tg('clock-bottom', cfg.clockpos === 'bottom'); tg('clock-behind', cfg.clockpos === 'behind'); tg('bg-still', cfg.bgmotion === 'still');
+  setVar('--vizk', cfg.vizh); setVar('--tk', cfg.titlek); setVar('--tka', 1 + (cfg.titlek - 1) * .45); setVar('--rad', cfg.radius + 'px');
+  setVar('--tw', { regular: 400, bold: 700, black: 900 }[cfg.tweight] || 700); setVar('--bgk', { slow: 2.2, normal: 1, fast: .45 }[cfg.bgmotion] || 1);
+  const pos = { left: 'start', top: 'start', center: 'center', right: 'end', bottom: 'end' };
+  setVar('--jc', pos[cfg.hpos]); setVar('--ac', pos[cfg.vpos]);
+  wakeUi();
   de.classList.toggle('no-glow', !cfg.glow); de.classList.toggle('no-grain', !cfg.grain || cfg.saver);
   const f = FONTS[cfg.font];
   if (f) {
@@ -677,7 +770,8 @@ function applyCfg() {
 }
 function tickClock() {
   const d = new Date();
-  put('clock', $('#clock'), 'html', d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '<small>' + d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }) + '</small>');
+  const o = { hour: '2-digit', minute: '2-digit' }; if (cfg.clocksec) o.second = '2-digit'; if (cfg.clock24 !== 'auto') o.hour12 = cfg.clock24 === '12'; else if (cfg.clockpos === 'behind') o.hour12 = false; // a huge watermark reads best without AM/PM
+  put('clock', $('#clock'), 'html', esc(d.toLocaleTimeString([], o)) + (cfg.clockdate && cfg.clockpos !== 'behind' ? '<small>' + esc(d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })) + '</small>' : ''));
 }
 function setCfg(k, v) {
   // a fixed colour theme looks best on a gradient, album colours on the living cover
@@ -691,6 +785,10 @@ function ctlHtml(k) {
   if (c.t === 'toggle') return `<div class="ctl"><div class="lab"><div>${c.label}${hint}</div><button class="sw-tg" role="switch" aria-checked="${!!cfg[k]}" aria-label="${c.label}" data-k="${k}" data-t="toggle"></button></div></div>`;
   if (c.t === 'seg') return `<div class="ctl"><div class="lab"><div>${c.label}${hint}</div></div><div class="opts">${c.opts.map(([v, l]) => `<button data-k="${k}" data-t="seg" data-v="${v}" aria-pressed="${String(cfg[k]) === String(v)}">${l}</button>`).join('')}</div></div>`;
   if (c.t === 'range') { const pct = (cfg[k] - c.min) / (c.max - c.min) * 100; return `<div class="ctl"><div class="lab"><div>${c.label}${hint}</div><span class="hintx" id="rv-${k}">${c.fmt(cfg[k])}</span></div><input type="range" data-k="${k}" min="${c.min}" max="${c.max}" step="${c.step}" value="${cfg[k]}" style="--pct:${pct}%" aria-label="${c.label}"></div>`; }
+  if (c.t === 'preset') return `<div class="ctl"><div class="lab"><div>${c.label}${hint}</div></div><div class="pre">${PRESETS.map(([id, name, desc, p]) => {
+      const pp = themePal(p.theme || 'album'), bgc = p.bg === 'solid' ? '#050505' : `linear-gradient(135deg,rgb(${pp[0].map(Math.round)}),rgb(${pp[1].map(Math.round)}) 60%,rgb(${pp[2].map(Math.round)}))`;
+      const cls = (p.style === 'vinyl' ? 'round' : '') + (p.size && p.size < .6 ? ' small' : '');
+      return `<button data-t="preset" data-v="${id}" aria-pressed="${cfg.preset === id}"><i class="${cls}" style="background:${bgc}"></i><b>${name}</b><span>${desc}</span></button>`; }).join('')}</div></div>`;
   if (c.t === 'color') return `<div class="ctl"><div class="lab"><div>${c.label}</div></div><input type="color" data-k="${k}" value="${esc(cfg.accent)}" aria-label="${c.label}"></div>`;
   if (c.t === 'swatch') {
     const sw = [['album', 'Album'], ['mono', 'Mono'], ['neon', 'Neon'], ['sunset', 'Sunset'], ['ocean', 'Ocean'], ['forest', 'Forest'], ['sakura', 'Sakura'], ['ember', 'Ember'], ['ice', 'Ice'], ['custom', 'Custom']];
@@ -714,17 +812,24 @@ function renderSet() {
     $('#wnext').textContent = wizStep === 0 ? 'Start' : wizStep === STEPS.length - 1 ? 'Done' : 'Next';
   } else {
     $('#settitle').textContent = 'Settings'; $('#setfoot').hidden = true;
-    body.innerHTML = GROUPS.map(([g, keys]) => `<div class="grp"><h4>${g}</h4>${keys.map(ctlHtml).join('')}</div>`).join('') +
+    body.innerHTML = `<nav class="snav">${GROUPS.map(([g], i) => `<button data-g="${i}">${g}</button>`).join('')}</nav>` +
+      GROUPS.map(([g, keys], i) => `<div class="grp" id="g-${i}"><h4>${g}</h4>${keys.map(ctlHtml).join('')}</div>`).join('') +
       '<div class="links"><button id="rewiz">Run the setup again</button><button id="resetcfg">Reset to defaults</button></div>';
     $('#rewiz').onclick = () => openSet(0);
-    $('#resetcfg').onclick = () => { Object.assign(cfg, DEF, { style: 'halo' }); saveCfg(); applyCfg(); renderSet(); toast('Back to defaults'); };
+    $('#resetcfg').onclick = () => { Object.assign(cfg, DEF, { style: 'halo', preset: 'classic' }); saveCfg(); applyCfg(); renderSet(); toast('Back to defaults'); };
   }
   body.scrollTop = keep;
+  body.querySelectorAll('[data-g]').forEach(b => b.onclick = () => $('#g-' + b.dataset.g).scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  body.querySelectorAll('[data-t=preset]').forEach(b => b.onclick = () => {
+    const p = PRESETS.find(x => x[0] === b.dataset.v); if (!p) return;
+    Object.assign(cfg, DEF, { style: 'halo', accent: cfg.accent }, p[3], { preset: p[0] }); saveCfg(); applyCfg(); renderSet(); toast(p[1]);
+  });
   body.querySelectorAll('[data-t=toggle]').forEach(b => b.onclick = () => setCfg(b.dataset.k, !cfg[b.dataset.k]));
   body.querySelectorAll('[data-t=seg]').forEach(b => b.onclick = () => { const k = b.dataset.k, v = b.dataset.v; setCfg(k, typeof DEF[k] === 'number' ? +v : v); });
   body.querySelectorAll('input[type=range]').forEach(i => {
     const k = i.dataset.k, c = CTL[k];
     i.oninput = () => { cfg[k] = +i.value; saveCfg(); i.style.setProperty('--pct', (cfg[k] - c.min) / (c.max - c.min) * 100 + '%'); $('#rv-' + k).textContent = c.fmt(cfg[k]); applyCfg(); };
+    i.onchange = () => { if (CTL[k].t === 'range' && Object.values(CTL).some(x => x.when)) renderSet(); };
   });
   body.querySelectorAll('input[type=color]').forEach(i => i.oninput = () => { cfg.accent = i.value; saveCfg(); applyPalette(); });
 }
@@ -927,18 +1032,20 @@ function layout(vw, vh) {
   // automatic scale: a 4K screen gets bigger type, a small window smaller; the user's size setting on top
   const mini = cfg.layout === 'min';
   let L = cfg.layout === 'side' ? 'side' : cfg.layout === 'stack' || mini ? 'stack' : (vw / vh >= 1.12 && vw >= 420 ? 'side' : 'stack');
-  if (L === 'side' && vw < 400) L = 'stack';
-  let z = (isMobile ? 1 : Math.max(.8, Math.min(2.2, L === 'side' ? Math.min(vw / 1280, vh / 820) : Math.min(vw / 760, vh / 1100)))) * cfg.scale;
+  if (L === 'side' && vw * cfg.size < 400) L = 'stack';
+  let z = (isMobile ? 1 : Math.max(.8, Math.min(2.2, L === 'side' ? Math.min(vw / 1280, vh / 820) : Math.min(vw / 760, vh / 1100)))) * cfg.scale * (.3 + .7 * cfg.size);
   const de = document.documentElement;
   de.classList.toggle('L-side', L === 'side'); de.classList.toggle('L-stack', L === 'stack'); de.classList.toggle('L-min', mini);
   const clk = $('#clock'); setVar('--zc', Math.min(1.4, z));
-  const clockH = cfg.clock ? clk.getBoundingClientRect().height + Math.max(10, vh * .02) : 0;
+  const clockH = cfg.clock && cfg.clockpos !== 'behind' ? clk.getBoundingClientRect().height + Math.max(10, vh * .02) : 0;
   const padX = Math.max(14, Math.min(80, vw * .04)), padY = Math.max(12, Math.min(70, vh * .045));
-  const padT = st + padY + clockH, padB = sb + padY;
+  const padT = st + padY + (cfg.clockpos === 'top' ? clockH : 0), padB = sb + padY + (cfg.clockpos === 'bottom' ? clockH : 0);
   // a side panel (settings, playlists) on a wide screen: re-centre everything in the space that's left
   const panel = (setOpen || libOpen) && vw >= 900 && vw / vh >= 1.25 && vw - 420 > 560 ? 420 : 0;
   setVar('--panel', panel + 'px');
-  const aw = vw - sl - sr - padX * 2 - panel, ah = vh - padT - padB;
+  // overall size: the player only uses part of the screen (a widget), position decides where it sits
+  const aw = (vw - sl - sr - padX * 2 - panel) * cfg.size, ah = (vh - padT - padB) * cfg.size;
+  const rf = cfg.reflect ? 1.22 : 1;
   setVar('--padX', padX + 'px'); setVar('--padT', padT + 'px'); setVar('--padB', padB + 'px');
   const measure = () => {
     const extra = [...side.querySelectorAll('div.chrome')].reduce((t, c) => t + Math.max(0, c.scrollHeight - c.offsetHeight), 0);
@@ -947,21 +1054,22 @@ function layout(vw, vh) {
   for (let pass = 0; pass < 3; pass++) {
     zCur = z; setVar('--z', z);
     if (L === 'side') {
-      const gap = Math.max(18, Math.min(150, vw * .05));
+      const gap = Math.max(10, Math.min(150, vw * .05)) * cfg.gapk;
       const sideV = Math.min(aw * .52, Math.max(280 * z, Math.min(620 * z, aw * .36)));
       setVar('--sidew', sideV / z + 'px'); setVar('--gap', gap + 'px');
-      const art = Math.max(120, Math.min(ah, aw - gap - sideV, 980 * z) * cfg.artk);
+      const art = Math.max(90, Math.min(ah / rf, aw - gap - sideV, 980 * z) * cfg.artk);
       setVar('--arts', art + 'px');
       const h = measure();
       if (h > ah && z > .62) { z = Math.max(.62, z * ah / h * .98); continue; }
     } else {
       const sideV = Math.min(aw, (mini ? 520 : 440) * z);
       setVar('--sidew', sideV / z + 'px');
-      const gapV = Math.max(12, Math.min(40, vh * .03)); setVar('--gapv', gapV + 'px');
+      let gapV = Math.max(8, Math.min(40, vh * .03)) * cfg.gapk; setVar('--gapv', gapV + 'px');
       const h = measure();
-      let art = Math.min(aw, ah - h - gapV, 1000 * z) * cfg.artk;
+      let art = Math.min(aw, (ah - h - gapV) / rf, 1000 * z) * cfg.artk;
       if (art < ah * .34 && z > .62 && pass < 2) { z = Math.max(.62, z * .86); continue; }
-      art = Math.max(110, art); setVar('--arts', art + 'px');
+      art = Math.max(90, art); setVar('--arts', art + 'px');
+      if (cfg.reflect) setVar('--gapv', gapV + art * (rf - 1) + 'px');
       // the text column lines up with the cover, like Apple Music
       setVar('--sidew', Math.min(aw, Math.max(mini ? 260 * z : sideV, art)) / z + 'px');
     }
@@ -985,8 +1093,10 @@ addEventListener('resize', size);
 if (window.visualViewport) visualViewport.addEventListener('resize', size);
 
 const N = 48, lv = new Float32Array(N), sd = Array.from({ length: N }, () => [1 + Math.random() * 2.5, Math.random() * 6.28, .5 + Math.random() * 1.5]);
-const P = Array.from({ length: 50 }, () => ({ x: Math.random(), y: Math.random(), z: .3 + Math.random() * .7, s: Math.random() * 6.28, c: Math.random() * 3 | 0 }));
+const P = Array.from({ length: 140 }, () => ({ x: Math.random(), y: Math.random(), z: .3 + Math.random() * .7, s: Math.random() * 6.28, c: Math.random() * 3 | 0 }));
 const rip = [];
+let tiltT = [0, 0], tiltC = [0, 0], pausedFor = 0, dimC = 0;
+addEventListener('pointermove', e => { tiltT = [e.clientY / innerHeight - .5, e.clientX / innerWidth - .5]; }, { passive: true });
 let last = performance.now(), act = 0, tt = 0, scl = .84, rot = 0, lastBeat = -1, glowStr = '', fno = 0, slow = 0, skip = false;
 const W$ = {}; const put = (k, el, prop, v) => { if (W$[k] !== v) { W$[k] = v; if (prop === 'text') el.textContent = v; else if (prop === 'html') el.innerHTML = v; else el.style[prop] = v; } };
 const $art = $('#art'), $disc = $('#disc'), $veil = $('#veil'), $dot = $('#dot'), $fill = $('#fill'), $pos = $('#pos'), $rem = $('#rem');
@@ -1035,14 +1145,19 @@ function frame(now) {
   // the cover breathes, sinks when paused, spins as a record in Vinyl
   const base = !S.playing && !live ? .84 : mode === 'vinyl' ? .64 : 1;
   scl += (base - scl) * Math.min(1, dt * 5);
-  rot = mode === 'vinyl' ? rot + dt * 8 / 60 * 360 * act : rot * .9; // 8 rpm: slow, calm spin
+  rot = mode === 'vinyl' ? rot + dt * cfg.spin / 60 * 360 * act : rot * .9; // record speed from settings (rpm)
+  if (cfg.tilt) { const tg2 = isMobile ? [Math.sin(tt * .35) * .18, Math.cos(tt * .27) * .22] : tiltT; tiltC[0] += (tg2[0] - tiltC[0]) * Math.min(1, dt * 4); tiltC[1] += (tg2[1] - tiltC[1]) * Math.min(1, dt * 4); } else { tiltC[0] *= .85; tiltC[1] *= .85; }
+  const tiltCss = Math.abs(tiltC[0]) + Math.abs(tiltC[1]) > .002 ? `perspective(1100px) rotateX(${(-tiltC[0] * 14).toFixed(2)}deg) rotateY(${(tiltC[1] * 16).toFixed(2)}deg) ` : '';
   const kI = Math.min(1.4, kick * cfg.intensity);
   const sc = (scl * (1 + kI * .035)).toFixed(3);
-  put('art', $art, 'transform', `scale(${sc}) rotate(${(rot % 360).toFixed(1)}deg)`);
-  put('disc', $disc, 'transform', `scale(${sc})`);
+  put('art', $art, 'transform', `${tiltCss}scale(${sc}) rotate(${(rot % 360).toFixed(1)}deg)`);
+  put('disc', $disc, 'transform', `${tiltCss}scale(${sc})`);
   const g = rgb(lite(pal[0], .1).map(Math.round), .5);
-  if (g !== glowStr) { glowStr = g; setVar('--glow', g); pal.forEach((c, i) => setVar('--p' + i, c.map(Math.round).join(','))); }
-  put('veil', $veil, 'opacity', (Math.round((.95 - kick * .2 - act * .05) * 50) / 50).toFixed(2));
+  if (g !== glowStr) { glowStr = g; setVar('--glow', g); pal.forEach((c, i) => setVar('--p' + i, c.map(Math.round).join(','))); setVar('--tint', lite(pal[1], .55).map(Math.round).join(',')); }
+  pausedFor = S.playing || live ? 0 : pausedFor + dt; dimC += ((cfg.dimpause && pausedFor > 20 ? 1 : 0) - dimC) * Math.min(1, dt * .8);
+  const vo = Math.max(0, Math.min(1, (.95 - kI * .2 - act * .05) * (2 - cfg.bgbright) + dimC * .5));
+  put('veil', $veil, 'opacity', (Math.round(vo * 50) / 50).toFixed(2));
+  put('dim', $('#player'), 'opacity', (1 - dimC * .55).toFixed(2));
   put('dot', $dot, 'opacity', (Math.round((.25 + kick * .75) * 10) / 10).toFixed(1));
   put('fill', $fill, 'transform', `scaleX(${(p / S.dur).toFixed(4)})`);
   put('pos', $pos, 'text', fmt(p)); put('rem', $rem, 'text', '-' + fmt(S.dur - p));
@@ -1057,7 +1172,8 @@ function drawFx(dt, kick) {
   fc.globalCompositeOperation = 'lighter';
   // dust drifting up through the light
   const many = !cfg.particles ? 0 : (mode === 'aura' ? 1 : .6) * (cfg.saver ? .4 : 1);
-  for (let i = 0; i < P.length * many; i++) {
+  const cnt = Math.min(P.length, Math.round(50 * many * cfg.partk));
+  for (let i = 0; i < cnt; i++) {
     const q = P[i];
     q.y -= dt * (.012 + .03 * q.z) * (.3 + act); q.s += dt * 1.3;
     if (q.y < -.05) { q.y = 1.05; q.x = Math.random(); }
@@ -1077,7 +1193,7 @@ function drawFx(dt, kick) {
     fc.beginPath();
     if (mode === 'vinyl') fc.arc(A.x, A.y, half + grow, 0, 6.2832);
     else if (cfg.shape === 'circle') fc.arc(A.x, A.y, half + grow, 0, 6.2832);
-    else if (fc.roundRect) fc.roundRect(A.x - half - grow, A.y - half - grow, (half + grow) * 2, (half + grow) * 2, (cfg.shape === 'square' ? 3 : 16) + grow * .6);
+    else if (fc.roundRect) fc.roundRect(A.x - half - grow, A.y - half - grow, (half + grow) * 2, (half + grow) * 2, (cfg.shape === 'square' ? 3 : cfg.radius) + grow * .6);
     else fc.rect(A.x - half - grow, A.y - half - grow, (half + grow) * 2, (half + grow) * 2);
     fc.stroke();
   }
@@ -1106,7 +1222,7 @@ function drawViz(kick) {
   vc.globalCompositeOperation = 'lighter';
   if (mode === 'halo') {
     // mirrored bars, centre out, with a soft bloom pass underneath
-    const n = 34, gap = VW < 340 ? 3 : 4, bw = (VW - gap * (n - 1)) / n;
+    const n = cfg.bars, gap = Math.max(1.5, Math.min(4, VW / n * .18)), bw = (VW - gap * (n - 1)) / n;
     const gr = vc.createLinearGradient(0, 0, VW, 0); gr.addColorStop(0, rgb(lo, 1)); gr.addColorStop(.5, rgb(lite(pal[2], .7), 1)); gr.addColorStop(1, rgb(hi, 1));
     for (let pass = 0; pass < 2; pass++) {
       vc.fillStyle = pass ? gr : rgb(pal[1], .22);

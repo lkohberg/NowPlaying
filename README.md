@@ -34,11 +34,16 @@ Open the same URL in Chrome or Edge on Windows. It uses the same Spotify app, so
 
 On first launch a short setup walks through colours, background, visualizer, layout and extras, with every change showing live. Later: gear icon or `S`.
 
-- **Colours:** album cover, Mono, Neon, Sunset, Ocean, Forest, Sakura, Ember, Ice or your own colour
-- **Background:** living cover, gradient, pure black (OLED)
-- **Visualizer:** Halo, Vinyl, Aura, Lyrics, reaction strength
-- **Layout:** auto, stacked, side by side, minimal; cover shape and size, text size, font
-- **Extras:** clock, floating light, beat rings, cover glow, film grain, hide delay, power saver
+- **Looks (presets):** Classic, Minimal desk, Neon club, Vinyl lounge, OLED night, Karaoke, Corner widget, Gallery
+- **Colours:** album cover, Mono, Neon, Sunset, Ocean, Forest, Sakura, Ember, Ice or your own colour; white or tinted title
+- **Background:** living cover, gradient, pure black; brightness; motion (still/slow/normal/fast); film grain
+- **Visualizer:** Halo, Vinyl, Aura, Lyrics; reaction strength, height, number of bars, record speed
+- **Cover:** rounded/square/round, corner roundness, size, glow, reflection, 3D tilt
+- **Text:** font, weight, UPPERCASE, title size, left/centred, album name
+- **Layout:** auto/stacked/side by side/minimal, overall size (widget), horizontal + vertical position, spacing, text size, glass card
+- **Controls:** full/compact/on hover, progress bar style, hide delay, device name
+- **Clock:** top/bottom/huge behind, 12/24 h, seconds, date
+- **Effects:** floating light + amount, beat rings, dim when paused, power saver
 
 The layout is measured from the visible window, so it stays centred on phones, laptops, 4K, 21:9/32:9 ultrawides, vertical monitors and small windows.
 
