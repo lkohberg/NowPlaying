@@ -36,11 +36,15 @@ On first launch a short setup walks through colours, background, visualizer, lay
 
 - **Colours:** album cover, Mono, Neon, Sunset, Ocean, Forest, Sakura, Ember, Ice or your own colour
 - **Background:** living cover, gradient, pure black (OLED)
-- **Visualizer:** Halo, Vinyl, Aura, reaction strength
+- **Visualizer:** Halo, Vinyl, Aura, Lyrics, reaction strength
 - **Layout:** auto, stacked, side by side, minimal; cover shape and size, text size, font
 - **Extras:** clock, floating light, beat rings, cover glow, film grain, hide delay, power saver
 
 The layout is measured from the visible window, so it stays centred on phones, laptops, 4K, 21:9/32:9 ultrawides, vertical monitors and small windows.
+
+## Lyrics
+
+Pick **Lyrics** as the style (or press `4`). Time-synced lyrics come from [LRCLIB](https://lrclib.net), a free, open lyrics database, and follow Spotify's position. Tap a line to jump there (Premium). Songs without synced lyrics show the plain text to scroll; songs LRCLIB doesn't know show a short note.
 
 ## Playlists
 
