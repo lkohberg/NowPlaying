@@ -163,12 +163,14 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:12p
 .pill.vin[aria-pressed=true]{background:rgba(255,255,255,.3)}
 .pill i{width:7px;height:7px;border-radius:50%;background:#fff;opacity:.3;font-style:normal}
 #device{font-size:12px;color:var(--dim);text-align:center;margin-top:12px;display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;overflow:hidden}
-#device svg{width:13px;height:13px;fill:#1ed760;flex:none}
+#device svg{width:14px;height:14px;flex:none}
 .hint{position:fixed;left:0;right:0;bottom:calc(var(--sab) + 8px);text-align:center;font-size:12px;color:rgba(255,255,255,.4);opacity:0;transition:opacity .7s;pointer-events:none}
 .calm .hint{opacity:1}
 body.calm{cursor:none}
-.pill.live-on{background:rgba(30,215,96,.22);box-shadow:inset 0 0 0 1px rgba(30,215,96,.55)}
-.pill.live-on i{background:#1ed760}
+.tlink{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:var(--dim);padding:8px 4px;min-height:36px;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:.01em;transition:color .2s}
+.tlink:hover{color:#fff}
+.tlink i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.45;font-style:normal;flex:none}
+.tlink.live-on{color:#fff}.tlink.live-on i{background:#1ed760;opacity:1;box-shadow:0 0 8px #1ed760}
 [hidden]{display:none!important}
 .shape-rounded #art{border-radius:var(--rad,16px)}.shape-square #art{border-radius:3px}.shape-circle #art{border-radius:50%}
 /* more looks */
@@ -213,7 +215,7 @@ body,#title,#clock,.sheet h3{font-family:var(--font,-apple-system,BlinkMacSystem
       <button class="iconbtn" id="libbtn" aria-label="Your playlists (P)"><svg viewBox="0 0 24 24"><path d="M3 5h13v2H3zm0 5h13v2H3zm0 5h8v2H3zm15-6v7.3a3 3 0 1 0 2 2.7V11h2V9z"/></svg></button>
       <button class="iconbtn" id="setbtn" aria-label="Settings (S)"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.7a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.7h4l.4-2.7a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
       <button class="iconbtn" id="fs" aria-label="Fullscreen (F)" hidden><svg viewBox="0 0 24 24"><path d="M4 9V4h5v2H6v3zm11-5h5v5h-2V6h-3zM6 15v3h3v2H4v-5zm12 0h2v5h-5v-2h3z"/></svg></button>
-      <button class="iconbtn" id="menu" aria-label="Sign out"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+      <button class="iconbtn" id="menu" aria-label="Menu" aria-haspopup="menu"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
       </div>
     </div>
     <canvas id="viz"></canvas>
@@ -234,8 +236,8 @@ body,#title,#clock,.sheet h3{font-family:var(--font,-apple-system,BlinkMacSystem
           <button data-m="lyrics" aria-pressed="false">Lyrics</button>
         </div>
         <button class="pill vin" id="vinylbtn" aria-pressed="false" aria-label="Show the cover as a vinyl record (V)"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm0 4.6a2.4 2.4 0 1 1 0 4.8 2.4 2.4 0 0 1 0-4.8zM8 7.2a.8.8 0 1 0 0 1.6.8.8 0 0 0 0-1.6z"/></svg>Vinyl</button>
-        <button class="pill" id="tap" aria-label="Tap along to the beat to set tempo"><i id="dot"></i><span id="bpm">120</span> BPM</button>
-        <button class="pill" id="live" hidden aria-label="React to the real sound of this computer (L)"><i></i><span id="livetxt">Live audio</span></button>
+        <button class="tlink" id="tap" aria-label="Tap along to the beat to set tempo"><i id="dot"></i><span id="bpm">120</span> BPM</button>
+        <button class="tlink" id="live" hidden aria-label="React to the real sound of this computer (L)"><i></i><span id="livetxt">Live audio</span></button>
       </div>
       <div id="device"></div>
     </div>
@@ -287,7 +289,7 @@ body,#title,#clock,.sheet h3{font-family:var(--font,-apple-system,BlinkMacSystem
   html .sheet.wiz{height:auto}
 }
 </style>
-<style>#dragbar{display:none}.app #dragbar{display:block;position:fixed;top:0;left:0;right:150px;height:36px;-webkit-app-region:drag;z-index:4}</style>
+<style>#dragbar{display:none}.app #dragbar{display:block;position:fixed;top:0;left:0;right:0;height:22px;-webkit-app-region:drag;z-index:4}</style>
 <div id="dragbar"></div>
 <div id="scrim"></div>
 <section class="sheet" id="lib" aria-label="Your playlists">
@@ -363,6 +365,12 @@ input[type=color]{width:100%;height:44px;border:0;border-radius:10px;background:
     <button class="small" id="golater" style="margin-top:10px;background:none;color:var(--dim)">Not now</button>
   </div>
 </div>
+<style>
+#npmenu{position:fixed;z-index:8;width:220px;padding:6px;border-radius:16px;background:rgba(32,28,40,.82);-webkit-backdrop-filter:blur(30px) saturate(1.6);backdrop-filter:blur(30px) saturate(1.6);border:1px solid rgba(255,255,255,.12);box-shadow:0 18px 50px rgba(0,0,0,.45)}
+#npmenu button{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:10px;font-size:14px;font-weight:600;min-height:40px}
+#npmenu button:hover{background:rgba(255,255,255,.1)}#npmenu button.warn{color:#ff8a80}
+</style>
+<div id="npmenu" role="menu" hidden></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -388,13 +396,14 @@ const DEF = { theme: 'album', accent: '#7c5cff', bg: 'living', cover: 'flat', bl
   // text
   tweight: 'bold', tcase: 'normal', tcolor: 'white', titlek: 1, showalbum: false,
   // visualizer, background, controls, clock, effects
-  vizh: 1, bars: 34, bgbright: 1, bgmotion: 'normal', controls: 'full', progress: 'thin', showdevice: true,
+  vizh: 1, bars: 34, bgbright: 1, bgmotion: 'normal', controls: 'hover', progress: 'thin', showdevice: true,
   clockpos: 'top', clock24: 'auto', clocksec: false, clockdate: true, partk: 1, dimpause: true, preset: 'classic' };
 const cfg = Object.assign({}, DEF, store.get('cfg', {}));
 // older versions had one combined "style" – split it into cover + block
 { const old = cfg.style || (!store.get('cfg') && store.get('mode2'));
   if (old && !(store.get('cfg') || {}).block) Object.assign(cfg, { halo: { cover: 'flat', block: 'bars' }, vinyl: { cover: 'vinyl', block: 'wave' }, aura: { cover: 'flat', block: 'aura' }, lyrics: { cover: 'flat', block: 'lyrics' } }[old] || {});
   delete cfg.style; }
+if (!store.get('mig_hover')) { cfg.controls = 'hover'; store.set('mig_hover', true); store.set('cfg', cfg); const L0 = store.get('looks', {}); Object.values(L0).forEach(o => o.controls = 'hover'); store.set('looks', L0); }
 const ringOn = () => cfg.ring === 'on' || (cfg.ring === 'auto' && (cfg.cover === 'vinyl' || cfg.shape === 'circle'));
 // every look remembers its own adjustments; Classic is simply the user's own settings
 const looks = store.get('looks', {});
@@ -467,7 +476,7 @@ function apply(d) {
     beatZero = 0;
   }
   const dv = $('#device'); dv.textContent = '';
-  if (d.device) { dv.innerHTML = '<svg viewBox="0 0 16 16"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm-3 9.6a.6.6 0 0 1-.3-1.1c2-1 4.4-.9 6.3.2a.6.6 0 1 1-.6 1c-1.6-.9-3.6-1-5.3-.2zm-.6-2.4a.7.7 0 0 1-.4-1.3c2.4-1.2 5.3-1.1 7.6.3a.7.7 0 1 1-.7 1.2c-1.9-1.2-4.4-1.3-6.5-.2zM4 5.6a.8.8 0 0 1-.5-1.5C6.3 2.7 9.8 2.8 12.4 4.4a.8.8 0 0 1-.8 1.3C9.4 4.3 6.3 4.3 4 5.6z"/></svg>'; dv.append(d.device.name); }
+  if (d.device) { dv.innerHTML = NP_LOGO; dv.append(d.device.name); }
 }
 function setTitle(t) {
   const el = $('#title'), sp = el.firstElementChild; sp.textContent = t; el.classList.remove('marq');
@@ -484,8 +493,30 @@ async function ctrl(method, path, opt) {
 $('#pp').onclick = () => { const now = curProg(); ctrl('PUT', S.playing ? '/me/player/pause' : '/me/player/play', () => { S.prog = now; S.at = performance.now(); S.playing = !S.playing; setPlaying(S.playing); }); };
 $('#next').onclick = () => ctrl('POST', '/me/player/next');
 $('#prev').onclick = () => ctrl('POST', '/me/player/previous');
+// the Now Playing mark: a record inside a ring of bars, in the app icon's colours
+const NP_LOGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="npg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6a3cd6"/><stop offset=".6" stop-color="#d63c78"/><stop offset="1" stop-color="#fa9646"/></linearGradient></defs><rect width="24" height="24" rx="6" fill="url(#npg)"/><g stroke="#fff" stroke-width="1.3" stroke-linecap="round">' +
+  Array.from({ length: 16 }, (_, i) => { const a = i / 16 * Math.PI * 2, r1 = 7.4, r2 = 7.4 + (i % 2 ? 1.4 : 2.4); return `<line x1="${(12 + Math.cos(a) * r1).toFixed(2)}" y1="${(12 + Math.sin(a) * r1).toFixed(2)}" x2="${(12 + Math.cos(a) * r2).toFixed(2)}" y2="${(12 + Math.sin(a) * r2).toFixed(2)}"/>`; }).join('') +
+  '</g><circle cx="12" cy="12" r="6.4" fill="#120e1a"/><circle cx="12" cy="12" r="2.4" fill="#fff"/><circle cx="12" cy="12" r=".7" fill="#120e1a"/></svg>';
 let armed = false;
-$('#menu').onclick = () => { if (armed) signOut(); else { armed = true; toast('Tap ••• again to sign out'); setTimeout(() => armed = false, 2500); } };
+function openMenu() {
+  const m = $('#npmenu'), win = window.npWin, items = [];
+  if (win) items.push(['min', 'Minimise'], ['max', 'Maximise / restore'], ['close', 'Close Now Playing']);
+  if (!isMobile && document.fullscreenEnabled) items.push(['fs', 'Fullscreen (F)']);
+  items.push(['out', 'Sign out of Spotify']);
+  m.innerHTML = items.map(([k, l]) => `<button role="menuitem" data-a="${k}"${k === 'out' || k === 'close' ? ' class="warn"' : ''}>${l}</button>`).join('');
+  const r = $('#menu').getBoundingClientRect();
+  m.style.top = Math.min(innerHeight - 20 - items.length * 44, r.bottom + 8) + 'px';
+  m.style.left = Math.max(10, Math.min(innerWidth - 230, r.right - 220)) + 'px';
+  m.hidden = false; armed = false;
+  m.querySelectorAll('button').forEach(b => b.onclick = () => {
+    const a = b.dataset.a;
+    if (a === 'out') { if (!armed) { armed = true; b.textContent = 'Tap again to sign out'; return; } signOut(); }
+    m.hidden = true;
+    if (a === 'min') win.minimize(); else if (a === 'max') win.toggleMaximize(); else if (a === 'close') win.close(); else if (a === 'fs') toggleFs();
+  });
+}
+$('#menu').onclick = e => { e.stopPropagation(); $('#npmenu').hidden ? openMenu() : ($('#npmenu').hidden = true); };
+addEventListener('pointerdown', e => { const m = $('#npmenu'); if (!m.hidden && !m.contains(e.target) && e.target.closest('#menu') == null) m.hidden = true; });
 const curProg = () => Math.min(S.dur, S.prog + (S.playing ? performance.now() - S.at : 0));
 const fmt = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 

@@ -1,6 +1,6 @@
 // Now Playing for Windows: a window around the web app that can hear the PC's own sound.
 // The page lives on Vercel, so every update to index.html reaches the app without reinstalling.
-const { app, BrowserWindow, session, desktopCapturer, shell, Menu } = require('electron');
+const { app, BrowserWindow, session, desktopCapturer, shell, Menu, ipcMain } = require('electron');
 const http = require('http');
 const crypto = require('crypto');
 const path = require('path');
@@ -84,9 +84,10 @@ function create() {
     backgroundColor: '#000000',
     title: 'Now Playing',
     icon: path.join(__dirname, 'icon.png'),
-    titleBarStyle: 'hidden',
-    titleBarOverlay: { color: '#00000000', symbolColor: '#ffffff', height: 36 },
-    webPreferences: { contextIsolation: true, sandbox: true, backgroundThrottling: false }
+    // no title bar and no window buttons: just the player, with Windows 11's rounded corners
+    frame: false,
+    roundedCorners: true,
+    webPreferences: { contextIsolation: true, sandbox: true, backgroundThrottling: false, preload: path.join(__dirname, 'preload.js') }
   });
   if (st.maximized) win.maximize();
   Menu.setApplicationMenu(null);
@@ -120,6 +121,14 @@ function create() {
   win.on('close', saveState);
   win.loadURL(APP_URL);
 }
+
+// window buttons live in the player's ••• menu now
+ipcMain.on('win', (_e, what) => {
+  if (!win || win.isDestroyed()) return;
+  if (what === 'min') win.minimize();
+  else if (what === 'max') win.isMaximized() ? win.unmaximize() : win.maximize();
+  else if (what === 'close') win.close();
+});
 
 app.on('second-instance', () => {
   if (!win) return;
