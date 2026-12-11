@@ -1,6 +1,6 @@
 {
   "name": "nowplaying-desktop",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Now Playing – live Spotify visualizer for Windows",
   "author": "Luca Kohberger",
   "main": "main.js",

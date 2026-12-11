@@ -394,11 +394,28 @@ html.widget,html.widget body{background:transparent!important}
 .widget .iconbtn{width:28px;height:28px}.widget .iconbtn svg{width:15px;height:15px}
 .widget #libbtn,.widget #setbtn,.widget #fs{display:none!important}
 .widget .toast{top:6px;font-size:12px;padding:6px 12px}
+/* ---------- desktop record (Windows app): only the spinning record and its ring, nothing to click ---------- */
+html.vinylonly,html.vinylonly body{background:transparent!important}
+.vinylonly #amb,.vinylonly #veil,.vinylonly #grain,.vinylonly #clock,.vinylonly .hint,.vinylonly #golive,.vinylonly #dragbar,.vinylonly .side,
+.vinylonly #npmenu,.vinylonly #tappad,.vinylonly .toast,.vinylonly #idle,.vinylonly .sheet,.vinylonly #scrim{display:none!important}
+.vinylonly #player{inset:0;height:100%;padding:0!important;display:grid;place-items:center;grid-template-columns:auto}
 /* tap tempo pad (the BPM button moved into the ••• menu) */
+#recinfo{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:rgba(0,0,0,.5);padding:16px}
+#recinfo .card{width:min(100%,460px)}#recinfo h2{margin:0 0 10px;font:700 24px/1.15 var(--font,-apple-system,system-ui,sans-serif)}#recinfo p{color:var(--dim);font-size:15px;margin:0 0 12px}#recinfo p b{color:#fff}
+.widget #recinfo{padding:6px}.widget #recinfo .card{padding:10px 12px;border-radius:20px}.widget #recinfo h2{font-size:15px;margin-bottom:4px}.widget #recinfo p{font-size:11px;margin-bottom:6px}.widget #recinfo p:first-of-type{display:none}.widget #recinfo .go{min-height:30px;font-size:13px}.widget #reccancel{display:none}
 #tappad{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:rgba(0,0,0,.45)}
 #tappad button{width:min(60vw,240px);aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.5);font-size:20px;font-weight:700;display:grid;place-items:center;line-height:1.3;transition:transform .08s}
 #tappad button:active{transform:scale(.92);background:rgba(255,255,255,.22)}
 </style>
+<div id="recinfo" hidden>
+  <div class="card">
+    <h2>Desktop record</h2>
+    <p>Only the spinning record and its visualizer stay on your desktop, with a see-through background. It ignores the mouse, so clicks go straight through to whatever is behind it.</p>
+    <p><b>To change or leave it</b>, use the Now Playing icon in the system tray at the bottom right of the taskbar (it may be hidden under the <b>^</b> arrow). Right-click it to pick the position, the size, the screen, keep it above other windows, or go back to the full player.</p>
+    <button class="go" id="recgo">Put the record on my desktop</button>
+    <button class="small" id="reccancel" style="margin-top:10px;background:none;color:var(--dim);width:100%">Not now</button>
+  </div>
+</div>
 <div id="tappad" hidden><button id="tapbig" aria-label="Tap along to the beat">Tap to the beat<br><span id="tapbpm" style="font-size:14px;font-weight:600;color:var(--dim)">120 BPM</span></button></div>
 <div class="toast" id="toast"></div>
 
@@ -427,12 +444,16 @@ const DEF = { theme: 'album', accent: '#7c5cff', bg: 'living', cover: 'flat', bl
   // visualizer, background, controls, clock, effects
   vizh: 1, bars: 34, bgbright: 1, bgmotion: 'normal', controls: 'hover', progress: 'thin', showdevice: true,
   clockpos: 'top', clock24: 'auto', clocksec: false, clockdate: true, partk: 1, dimpause: true, preset: 'classic' };
+const isWidget = location.hash === '#widget', isVinylOnly = location.hash === '#vinyl';
+if (isWidget) document.documentElement.classList.add('widget');
+if (isVinylOnly) document.documentElement.classList.add('vinylonly');
 const cfg = Object.assign({}, DEF, store.get('cfg', {}));
 // older versions had one combined "style" – split it into cover + block
 { const old = cfg.style || (!store.get('cfg') && store.get('mode2'));
   if (old && !(store.get('cfg') || {}).block) Object.assign(cfg, { halo: { cover: 'flat', block: 'bars' }, vinyl: { cover: 'vinyl', block: 'wave' }, aura: { cover: 'flat', block: 'aura' }, lyrics: { cover: 'flat', block: 'lyrics' } }[old] || {});
   delete cfg.style; }
 if (!store.get('mig_hover')) { cfg.controls = 'hover'; store.set('mig_hover', true); store.set('cfg', cfg); const L0 = store.get('looks', {}); Object.values(L0).forEach(o => o.controls = 'hover'); store.set('looks', L0); }
+if (isVinylOnly) Object.assign(cfg, { cover: 'vinyl', ring: 'on', particles: false, tilt: false, reflect: false, clock: false, controls: 'hover' });
 const ringOn = () => cfg.ring === 'on' || (cfg.ring === 'auto' && (cfg.cover === 'vinyl' || cfg.shape === 'circle'));
 // every look remembers its own adjustments; Classic is simply the user's own settings
 const looks = store.get('looks', {});
@@ -440,8 +461,7 @@ const snap = () => { const o = Object.assign({}, cfg); delete o.preset; return o
 const saveCfg = () => { store.set('cfg', cfg); looks[cfg.preset || 'classic'] = snap(); store.set('looks', looks); };
 if (!looks[cfg.preset || 'classic']) saveCfg();
 let setOpen = false, wizStep = -1, booted = false;
-const isWidget = location.hash === '#widget';
-if (isWidget) document.documentElement.classList.add('widget');
+
 let toastT;
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2400); }
 
@@ -539,6 +559,13 @@ function leaveWidget() {
   Object.assign(cfg, DEF, { accent: cfg.accent }, looks.classic || {}, { preset: 'classic' }); saveCfg();
   if (window.npWin) window.npWin.widget(false); else applyCfg();
 }
+// explain before switching: the desktop record can't be clicked, it's controlled from the tray icon
+function explainRecord() {
+  const c = $('#recinfo'); c.hidden = false;
+  $('#recgo').onclick = () => { c.hidden = true; if (window.npWin && window.npWin.vinyl) window.npWin.vinyl(); else toast('Update the Windows app to use the desktop record'); };
+  $('#reccancel').onclick = () => { c.hidden = true; };
+  c.onclick = e => { if (e.target === c) c.hidden = true; };
+}
 let tapPadT;
 function openTapPad() {
   $('#tappad').hidden = false; $('#tapbpm').textContent = Math.round(bpm) + ' BPM';
@@ -549,7 +576,8 @@ function openTapPad() {
 function openMenu() {
   const m = $('#npmenu'), win = window.npWin, items = [];
   if (win && isWidget) items.push(['full', 'Full player'], ['ontop', 'On top'], ['ws-small', 'Small'], ['ws-medium', 'Medium'], ['ws-large', 'Large']);
-  else if (win) items.push(['widget', 'Corner widget'], ['min', 'Minimise'], ['max', 'Maximise / restore']);
+  else if (win) items.push(['widget', 'Corner widget'], ['record', 'Desktop record'], ['min', 'Minimise'], ['max', 'Maximise / restore']);
+  if (win && isWidget) items.splice(1, 0, ['record', 'Record']);
   if (canLive) items.push(['live', isWidget ? (live ? 'Live off' : 'Live on') : live ? 'Stop live audio' : 'Start live audio (L)']);
   else items.push(['tempo', 'Set the tempo by tapping']);
   if (win) items.push(['close', isWidget ? 'Close' : 'Close Now Playing']);
@@ -566,6 +594,7 @@ function openMenu() {
     m.hidden = true;
     if (a === 'full') { leaveWidget(); return; }
     if (a === 'widget') { enterWidget(); return; }
+    if (a === 'record') { explainRecord(); return; }
     if (a === 'ontop') { win.toggleOnTop(); toast('Toggled keep on top'); return; }
     if (a && a.startsWith('ws-')) { win.widgetSize(a.slice(3)); return; }
     if (a === 'live') { $('#live').click(); return; }
@@ -1160,6 +1189,7 @@ function layout(vw, vh) {
   const pl = $('#player'), side = $('.side');
   if (pl.hidden) return;
   if (isWidget) return layoutWidget(vw, vh, side);
+  if (isVinylOnly) { const de = document.documentElement; de.classList.remove('L-side', 'L-min'); de.classList.add('L-stack'); setVar('--arts', Math.min(vw, vh) * .94 + 'px'); setVar('--panel', '0px'); return; }
   const cs = getComputedStyle(probe), st = parseFloat(cs.paddingTop) || 0, sb = parseFloat(cs.paddingBottom) || 0, sl = parseFloat(cs.paddingLeft) || 0, sr = parseFloat(cs.paddingRight) || 0;
   // automatic scale: a 4K screen gets bigger type, a small window smaller; the user's size setting on top
   const mini = cfg.layout === 'min';
@@ -1441,7 +1471,7 @@ async function boot() {
     catch (e) { $('#err').textContent = 'Sign-in failed: ' + e.message; }
     history.replaceState(null, '', REDIRECT);
   }
-  if (store.get('tok')) { $('#player').hidden = false; setPlaying(false); wake(); poll(); wakeUi(); showGo(!live); if (!store.get('setupDone') && !isWidget) setTimeout(() => openSet(0), 900); if (window.npWin && !isWidget && cfg.preset === 'widget') enterWidget(); }
+  if (store.get('tok')) { $('#player').hidden = false; setPlaying(false); wake(); poll(); wakeUi(); showGo(!live); if (!store.get('setupDone') && !isWidget && !isVinylOnly) setTimeout(() => openSet(0), 900); if (window.npWin && !isWidget && !isVinylOnly && cfg.preset === 'widget') { Object.assign(cfg, DEF, { accent: cfg.accent }, looks.classic || {}, { preset: 'classic' }); saveCfg(); } }
   else $('#setup').hidden = false;
   booted = true; applyCfg(); requestAnimationFrame(frame);
 }

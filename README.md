@@ -20,6 +20,7 @@ Download **NowPlaying-Setup.exe** from the latest release: https://github.com/lk
 - **Update:** run a newer `NowPlaying-Setup.exe`. It replaces the installed app in place and keeps your login.
 - **Uninstall:** Settings → Apps → Installed apps → *Now Playing* → Uninstall.
 - **Corner widget:** pick the *Corner widget* look or ••• → Corner widget. The app turns into a small transparent card in the bottom-right corner (drag it anywhere; ••• → On top / Small / Medium / Large / Full player).
+- **Desktop record:** ••• → Desktop record. Only the spinning vinyl and its visualizer sit on your desktop, see-through and click-through. Control it from the Now Playing tray icon (bottom right of the taskbar, maybe under ^): position (9 spots), size, screen, keep on top, back to the full player, quit.
 - **Spotify login** opens in your normal browser (Google/Apple login don't work inside app windows). Add `http://127.0.0.1:43821/callback` as a second Redirect URI in the Spotify dashboard.
 - The source is in `desktop/` (Electron). GitHub Actions builds a new installer whenever `desktop/` changes.
 

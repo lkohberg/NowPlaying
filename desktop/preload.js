@@ -7,5 +7,6 @@ contextBridge.exposeInMainWorld('npWin', {
   widget: on => ipcRenderer.send('win', 'widget', !!on),
   toggleOnTop: () => ipcRenderer.send('win', 'ontop'),
   widgetSize: size => ipcRenderer.send('win', 'wsize', size),
-  widgetState: () => ipcRenderer.invoke('widget-state')
+  widgetState: () => ipcRenderer.invoke('widget-state'),
+  vinyl: () => ipcRenderer.send('win', 'vinyl')
 });

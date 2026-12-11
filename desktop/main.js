@@ -1,6 +1,6 @@
 // Now Playing for Windows: a window around the web app that can hear the PC's own sound.
 // The page lives on Vercel, so every update to index.html reaches the app without reinstalling.
-const { app, BrowserWindow, session, desktopCapturer, shell, Menu, ipcMain, screen } = require('electron');
+const { app, BrowserWindow, session, desktopCapturer, shell, Menu, ipcMain, screen, Tray, nativeImage } = require('electron');
 const http = require('http');
 const crypto = require('crypto');
 const path = require('path');
@@ -83,6 +83,66 @@ function loadWidget() { try { return JSON.parse(fs.readFileSync(widgetFile(), 'u
 function saveWidget(o) { try { fs.writeFileSync(widgetFile(), JSON.stringify(o)); } catch {} }
 let kind = 'main';
 
+/* ---------- desktop record: only the spinning vinyl + ring, transparent, clicks go through ---------- */
+const VSIZES = { small: 260, medium: 380, large: 520, huge: 720 };
+const ANCHORS = [['top-left', 'Top left'], ['top-center', 'Top centre'], ['top-right', 'Top right'], ['middle-left', 'Middle left'], ['center', 'Centre'],
+  ['middle-right', 'Middle right'], ['bottom-left', 'Bottom left'], ['bottom-center', 'Bottom centre'], ['bottom-right', 'Bottom right']];
+const prefsFile = () => path.join(app.getPath('userData'), 'prefs.json');
+function loadPrefs() { try { return Object.assign({ kind: 'main', vinyl: { anchor: 'bottom-right', size: 'medium', onTop: false, display: null }, hintShown: false }, JSON.parse(fs.readFileSync(prefsFile(), 'utf8'))); } catch { return { kind: 'main', vinyl: { anchor: 'bottom-right', size: 'medium', onTop: false, display: null }, hintShown: false }; } }
+function savePrefs(o) { try { fs.writeFileSync(prefsFile(), JSON.stringify(o)); } catch {} }
+function vinylBounds(v) {
+  const disp = screen.getAllDisplays().find(d => d.id === v.display) || screen.getPrimaryDisplay(), a = disp.workArea;
+  const sz = Math.min(VSIZES[v.size] || VSIZES.medium, a.width - 32, a.height - 32), m = 24;
+  const [vy, hx] = v.anchor === 'center' ? ['middle', 'center'] : v.anchor.split('-');
+  const x = hx === 'left' ? a.x + m : hx === 'right' ? a.x + a.width - sz - m : a.x + (a.width - sz) / 2;
+  const y = vy === 'top' ? a.y + m : vy === 'bottom' ? a.y + a.height - sz - m : a.y + (a.height - sz) / 2;
+  return { x: Math.round(x), y: Math.round(y), width: sz, height: sz };
+}
+function createVinyl() {
+  const v = loadPrefs().vinyl;
+  const w = new BrowserWindow({
+    ...vinylBounds(v), frame: false, transparent: true, resizable: false, maximizable: false, fullscreenable: false, focusable: false,
+    skipTaskbar: true, hasShadow: false, roundedCorners: false, backgroundColor: '#00000000', alwaysOnTop: !!v.onTop, title: 'Now Playing', show: false,
+    webPreferences: { contextIsolation: true, sandbox: true, backgroundThrottling: false, preload: path.join(__dirname, 'preload.js') }
+  });
+  w.setIgnoreMouseEvents(true); // nothing on it can be clicked: it's decoration, controlled from the tray icon
+  wire(w);
+  w.once('ready-to-show', () => w.showInactive());
+  w.loadURL(APP_URL + '#vinyl');
+  return w;
+}
+function placeVinyl() { if (kind === 'vinyl' && win && !win.isDestroyed()) { const v = loadPrefs().vinyl; win.setBounds(vinylBounds(v)); win.setAlwaysOnTop(!!v.onTop); } }
+
+/* ---------- tray icon: always there, the only way to control the desktop record ---------- */
+let tray = null;
+function setVinyl(change) { const p = loadPrefs(); Object.assign(p.vinyl, change); savePrefs(p); placeVinyl(); buildTray(); }
+function buildTray() {
+  if (!tray) return;
+  const p = loadPrefs(), v = p.vinyl, displays = screen.getAllDisplays();
+  const menu = Menu.buildFromTemplate([
+    { label: 'Now Playing', enabled: false },
+    { type: 'separator' },
+    { label: 'Full player', type: 'radio', checked: kind === 'main', click: () => switchTo('main') },
+    { label: 'Corner widget', type: 'radio', checked: kind === 'widget', click: () => switchTo('widget') },
+    { label: 'Desktop record', type: 'radio', checked: kind === 'vinyl', click: () => switchTo('vinyl') },
+    { type: 'separator' },
+    { label: 'Desktop record position', submenu: ANCHORS.map(([id, l]) => ({ label: l, type: 'radio', checked: v.anchor === id, click: () => setVinyl({ anchor: id }) })) },
+    { label: 'Desktop record size', submenu: [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large'], ['huge', 'Huge']].map(([id, l]) => ({ label: l, type: 'radio', checked: v.size === id, click: () => setVinyl({ size: id }) })) },
+    ...(displays.length > 1 ? [{ label: 'Desktop record screen', submenu: displays.map((d, i) => ({ label: `Screen ${i + 1} (${d.size.width}×${d.size.height})`, type: 'radio', checked: (v.display || screen.getPrimaryDisplay().id) === d.id, click: () => setVinyl({ display: d.id }) })) }] : []),
+    { label: 'Keep the record above other windows', type: 'checkbox', checked: !!v.onTop, click: () => setVinyl({ onTop: !v.onTop }) },
+    { type: 'separator' },
+    { label: 'Quit Now Playing', click: () => { app.isQuitting = true; app.quit(); } }
+  ]);
+  tray.setContextMenu(menu);
+  tray.setToolTip(kind === 'vinyl' ? 'Now Playing – desktop record (right-click for options)' : 'Now Playing');
+}
+function showVinylHint() {
+  const p = loadPrefs(); if (p.hintShown || !tray) return;
+  p.hintShown = true; savePrefs(p);
+  tray.displayBalloon({ iconType: 'info', title: 'Now Playing is on your desktop',
+    content: 'Clicks go straight through the record. Right-click the Now Playing icon here in the tray to move it, resize it or bring back the full player.' });
+}
+
 function wire(w) {
   // Start live audio by itself once the player is loaded (a trusted call counts as the user's click)
   w.webContents.on('did-finish-load', () => {
@@ -140,12 +200,14 @@ function createWidget() {
 }
 
 function switchTo(next) {
-  if (next === kind && win && !win.isDestroyed()) return;
+  if (next === kind && win && !win.isDestroyed()) { if (next !== 'vinyl') { win.show(); win.focus(); } return; }
   const old = win;
   if (old && !old.isDestroyed() && kind === 'main') saveState();
   kind = next;
-  win = next === 'widget' ? createWidget() : createMain();
-  win.once('ready-to-show', () => { if (old && !old.isDestroyed()) old.destroy(); });
+  const p = loadPrefs(); p.kind = next; savePrefs(p); // open the same way next time
+  win = next === 'widget' ? createWidget() : next === 'vinyl' ? createVinyl() : createMain();
+  win.once('ready-to-show', () => { if (old && !old.isDestroyed()) old.destroy(); if (next === 'vinyl') showVinylHint(); });
+  buildTray();
 }
 
 function create() {
@@ -160,7 +222,13 @@ function create() {
       callback({});
     }
   }, { useSystemPicker: false });
-  win = createMain();
+  const icon = nativeImage.createFromPath(path.join(__dirname, 'icon.png')).resize({ width: 16, height: 16 });
+  tray = new Tray(icon);
+  tray.on('click', () => tray.popUpContextMenu());
+  screen.on('display-metrics-changed', placeVinyl); screen.on('display-removed', placeVinyl);
+  kind = loadPrefs().kind || 'main';
+  win = kind === 'widget' ? createWidget() : kind === 'vinyl' ? createVinyl() : createMain();
+  buildTray();
 }
 
 // window buttons live in the player's ••• menu now
@@ -170,6 +238,7 @@ ipcMain.on('win', (_e, what, arg) => {
   else if (what === 'max') win.isMaximized() ? win.unmaximize() : win.maximize();
   else if (what === 'close') win.close();
   else if (what === 'widget') switchTo(arg ? 'widget' : 'main');
+  else if (what === 'vinyl') switchTo('vinyl');
   else if (what === 'ontop' && kind === 'widget') { const o = loadWidget(); o.onTop = !o.onTop; saveWidget(o); win.setAlwaysOnTop(o.onTop); }
   else if (what === 'wsize' && kind === 'widget' && WSIZES[arg]) {
     const o = loadWidget(), [ow, oh] = WSIZES[o.size] || WSIZES.medium, [nw, nh] = WSIZES[arg], b = win.getBounds();
@@ -181,6 +250,7 @@ ipcMain.on('win', (_e, what, arg) => {
 ipcMain.handle('widget-state', () => loadWidget());
 
 app.on('second-instance', () => {
+  if (kind === 'vinyl') { switchTo('main'); return; }
   if (!win) return;
   if (win.isMinimized()) win.restore();
   win.focus();
