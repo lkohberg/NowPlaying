@@ -73,6 +73,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:12p
   <div class="card">
     <h1>Now Playing</h1>
     <p>Your music, filling the whole screen. Connect once and it stays signed in on this device.</p>
+    <div id="devsetup">
     <ol>
       <li>Open <b>developer.spotify.com/dashboard</b> → <b>Create app</b> (needs Spotify Premium).</li>
       <li>Under <b>Redirect URIs</b>, paste the address below exactly. Tick <b>Web API</b>.</li>
@@ -82,6 +83,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:12p
     <div class="uri"><code id="ruri"></code><button class="small" id="copy">Copy</button></div>
     <label class="field" for="cid">Client ID</label>
     <input class="input" id="cid" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="32-character Client ID">
+    </div>
     <button class="go" id="connect">Connect Spotify</button>
     <div id="err" role="alert"></div>
   </div>
@@ -211,6 +213,8 @@ body.calm{cursor:none}
 <script>
 {
 const $ = s => document.querySelector(s);
+// Your Spotify app's Client ID (not a secret). When set, visitors only see "Connect Spotify".
+const CLIENT_ID = '';
 const API = 'https://api.spotify.com/v1';
 const SCOPES = 'user-read-playback-state user-read-currently-playing user-modify-playback-state';
 const REDIRECT = location.origin + location.pathname;
@@ -226,7 +230,7 @@ function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('s
 const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 function randStr(n) { const a = new Uint8Array(n); crypto.getRandomValues(a); const cs = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~'; return Array.from(a, x => cs[x % cs.length]).join(''); }
 async function login() {
-  const cid = $('#cid').value.trim();
+  const cid = (CLIENT_ID || $('#cid').value).trim();
   if (!/^[0-9a-f]{32}$/i.test(cid)) { $('#err').textContent = 'That doesn\'t look like a Client ID (32 letters/numbers).'; return; }
   store.set('cid', cid);
   const verifier = randStr(64); store.set('verifier', verifier);
@@ -631,6 +635,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { wa
 /* ---------- boot ---------- */
 async function boot() {
   $('#ruri').textContent = REDIRECT; $('#cid').value = store.get('cid', '');
+  if (CLIENT_ID) { store.set('cid', CLIENT_ID); $('#devsetup').hidden = true; }
   $('#copy').onclick = async () => { try { await navigator.clipboard.writeText(REDIRECT); toast('Copied'); } catch { toast('Select and copy it by hand'); } };
   $('#connect').onclick = login;
   const q = new URLSearchParams(location.search);
