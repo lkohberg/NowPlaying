@@ -1,6 +1,6 @@
 {
   "name": "nowplaying-desktop",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Now Playing – live Spotify visualizer for Windows",
   "author": "Luca Kohberger",
   "main": "main.js",
@@ -24,7 +24,10 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "Now Playing",
-      "artifactName": "NowPlaying-Setup.exe"
+      "artifactName": "NowPlaying-Setup.exe",
+      "uninstallDisplayName": "Now Playing",
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": true
     }
   }
 }

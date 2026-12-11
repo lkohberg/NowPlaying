@@ -294,6 +294,8 @@ function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('s
 const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 function randStr(n) { const a = new Uint8Array(n); crypto.getRandomValues(a); const cs = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~'; return Array.from(a, x => cs[x % cs.length]).join(''); }
 async function login() {
+  // Windows app: the app runs the login in the normal browser (Google/Apple block embedded windows)
+  if (/Electron/.test(navigator.userAgent)) { location.href = location.origin + '/app-login'; return; }
   const cid = (CLIENT_ID || $('#cid').value).trim();
   if (!/^[0-9a-f]{32}$/i.test(cid)) { $('#err').textContent = 'That doesn\'t look like a Client ID (32 letters/numbers).'; return; }
   store.set('cid', cid);

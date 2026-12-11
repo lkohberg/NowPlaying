@@ -17,6 +17,9 @@ Download **NowPlaying-Setup.exe** from the latest release: https://github.com/lk
 - Live audio starts by itself: no share picker, no extra setup. The app hears the PC's sound directly (Windows loopback).
 - It loads the page from Vercel, so updates to `index.html` show up without reinstalling.
 - The installer isn't signed, so Windows may warn: *More info → Run anyway*.
+- **Update:** run a newer `NowPlaying-Setup.exe`. It replaces the installed app in place and keeps your login.
+- **Uninstall:** Settings → Apps → Installed apps → *Now Playing* → Uninstall.
+- **Spotify login** opens in your normal browser (Google/Apple login don't work inside app windows). Add `http://127.0.0.1:43821/callback` as a second Redirect URI in the Spotify dashboard.
 - The source is in `desktop/` (Electron). GitHub Actions builds a new installer whenever `desktop/` changes.
 
 ## Windows / desktop in the browser
