@@ -1,0 +1,30 @@
+{
+  "name": "nowplaying-desktop",
+  "version": "1.0.0",
+  "description": "Now Playing – live Spotify visualizer for Windows",
+  "author": "Luca Kohberger",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "at.lucadev.nowplaying",
+    "productName": "Now Playing",
+    "files": ["main.js", "icon.png"],
+    "win": { "target": "nsis", "icon": "icon.png" },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Now Playing",
+      "artifactName": "NowPlaying-Setup.exe"
+    }
+  }
+}

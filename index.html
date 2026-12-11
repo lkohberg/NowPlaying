@@ -181,6 +181,7 @@ body.calm{cursor:none}
     <div class="meta">
       <div class="txt"><div id="title"><span>—</span></div><div id="artist">&nbsp;</div></div>
       <div class="tools chrome">
+      <button class="iconbtn" id="libbtn" aria-label="Your playlists (P)"><svg viewBox="0 0 24 24"><path d="M3 5h13v2H3zm0 5h13v2H3zm0 5h8v2H3zm15-6v7.3a3 3 0 1 0 2 2.7V11h2V9z"/></svg></button>
       <button class="iconbtn" id="fs" aria-label="Fullscreen (F)" hidden><svg viewBox="0 0 24 24"><path d="M4 9V4h5v2H6v3zm11-5h5v5h-2V6h-3zM6 15v3h3v2H4v-5zm12 0h2v5h-5v-2h3z"/></svg></button>
       <button class="iconbtn" id="menu" aria-label="Sign out"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
       </div>
@@ -215,6 +216,55 @@ body.calm{cursor:none}
 #golive p{margin:0 0 18px;color:var(--dim);font-size:15px}
 #golive p b{color:#fff;font-weight:600}
 </style>
+<style>
+/* ---------- library sheet: bottom sheet on the phone, side panel on wide screens ---------- */
+#scrim{position:fixed;inset:0;z-index:6;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .35s}
+#scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:7;height:calc(var(--vh) * 82);display:flex;flex-direction:column;
+  background:rgba(26,22,32,.78);-webkit-backdrop-filter:blur(34px) saturate(1.6);backdrop-filter:blur(34px) saturate(1.6);
+  border-radius:24px 24px 0 0;border-top:1px solid rgba(255,255,255,.12);box-shadow:0 -20px 60px rgba(0,0,0,.4);
+  visibility:hidden;transform:translateY(100%);transition:transform .45s cubic-bezier(.3,1,.4,1),visibility 0s .45s;padding-bottom:var(--sab)}
+.sheet.open{visibility:visible;transform:none;transition:transform .45s cubic-bezier(.3,1,.4,1)}
+.grab{width:38px;height:5px;border-radius:3px;background:rgba(255,255,255,.3);margin:8px auto 0;flex:none}
+.sh-head{display:flex;align-items:center;gap:10px;padding:10px 16px 10px;flex:none}
+.sh-head h3{flex:1;margin:0;font:700 20px/1.2 -apple-system,"SF Pro Display",system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sh-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 10px 18px;overscroll-behavior:contain}
+.row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:7px 8px;border-radius:12px;min-height:58px;transition:background .15s}
+.row:hover,.row:active{background:rgba(255,255,255,.08)}
+.row img,.row .ph{width:46px;height:46px;border-radius:7px;object-fit:cover;flex:none;background:rgba(255,255,255,.1);display:grid;place-items:center}
+.row .ph svg{width:22px;height:22px;fill:rgba(255,255,255,.6)}
+.row .t{flex:1;overflow:hidden}
+.row .n{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .s{font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.row .d{font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums;flex:none}
+.row.now .n{color:#1ed760}
+.plhead{display:flex;gap:16px;align-items:flex-end;padding:4px 8px 14px}
+.plhead img,.plhead .ph{width:120px;height:120px;border-radius:10px;object-fit:cover;flex:none;background:rgba(255,255,255,.1);box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.plhead .ph{display:grid;place-items:center}.plhead .ph svg{width:44px;height:44px;fill:rgba(255,255,255,.55)}
+.plhead .t{flex:1}
+.plhead .s{color:var(--dim);font-size:14px;margin:4px 0 12px}
+.playbtn{display:inline-flex;align-items:center;gap:8px;background:#1ed760;color:#000;font-weight:700;font-size:15px;border-radius:22px;padding:0 18px;min-height:44px}
+.playbtn svg{width:16px;height:16px;fill:#000}
+.more,.msg{display:block;margin:12px auto;text-align:center;color:var(--dim);font-size:14px}
+.more{background:rgba(255,255,255,.1);border-radius:16px;padding:10px 18px;color:#fff;font-weight:600}
+.msg .playbtn{margin-top:12px}
+@media (min-width:900px) and (min-aspect-ratio:5/4){
+  .sheet{left:auto;top:0;width:420px;height:auto;border-radius:24px 0 0 24px;border-top:0;border-left:1px solid rgba(255,255,255,.12);transform:translateX(100%);padding-bottom:0}
+  .grab{display:none}.sh-head{padding-top:18px}
+}
+</style>
+<style>#dragbar{display:none}.app #dragbar{display:block;position:fixed;top:0;left:0;right:150px;height:36px;-webkit-app-region:drag;z-index:4}</style>
+<div id="dragbar"></div>
+<div id="scrim"></div>
+<section class="sheet" id="lib" aria-label="Your playlists">
+  <div class="grab"></div>
+  <div class="sh-head">
+    <button class="iconbtn" id="libback" aria-label="Back" hidden><svg viewBox="0 0 24 24"><path d="M15.4 5.4 14 4l-8 8 8 8 1.4-1.4L8.8 12z"/></svg></button>
+    <h3 id="libtitle">Your playlists</h3>
+    <button class="iconbtn" id="libclose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4 17.6 5 12 10.6z"/></svg></button>
+  </div>
+  <div class="sh-body" id="libbody"></div>
+</section>
 <div id="golive" hidden>
   <div class="card">
     <h2>Start the live visualizer</h2>
@@ -230,7 +280,7 @@ const $ = s => document.querySelector(s);
 // Your Spotify app's Client ID (not a secret). When set, visitors only see "Connect Spotify".
 const CLIENT_ID = 'dc34f54937a94078968b1c6020770b67';
 const API = 'https://api.spotify.com/v1';
-const SCOPES = 'user-read-playback-state user-read-currently-playing user-modify-playback-state';
+const SCOPES = 'user-read-playback-state user-read-currently-playing user-modify-playback-state playlist-read-private playlist-read-collaborative user-library-read';
 const REDIRECT = location.origin + location.pathname;
 const store = {
   get(k, d = null) { try { const v = localStorage.getItem('np_' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
@@ -255,13 +305,13 @@ async function tokenReq(params) {
   const r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: store.get('cid'), ...params }) });
   const j = await r.json();
   if (!r.ok) throw new Error(j.error_description || j.error || 'Token request failed');
-  const tok = { access: j.access_token, refresh: j.refresh_token || store.get('tok')?.refresh, exp: Date.now() + (j.expires_in - 60) * 1000 };
+  const tok = { access: j.access_token, refresh: j.refresh_token || store.get('tok')?.refresh, scope: j.scope || store.get('tok')?.scope || '', exp: Date.now() + (j.expires_in - 60) * 1000 };
   store.set('tok', tok); return tok;
 }
 async function token() { let t = store.get('tok'); if (!t) return null; if (Date.now() > t.exp) t = await tokenReq({ grant_type: 'refresh_token', refresh_token: t.refresh }); return t.access; }
 let backoff = 0;
 async function api(path, opt = {}) {
-  const r = await fetch(API + path, { ...opt, headers: { Authorization: 'Bearer ' + await token() } });
+  const r = await fetch(API + path, { ...opt, headers: { Authorization: 'Bearer ' + await token(), ...(opt.body ? { 'Content-Type': 'application/json' } : {}) } });
   if (r.status === 401) { const t = store.get('tok'); if (t) { t.exp = 0; store.set('tok', t); } throw new Error('auth'); }
   if (r.status === 429) { backoff = Date.now() + (+r.headers.get('Retry-After') || 10) * 1000; throw new Error('rate'); }
   if (r.status === 403) throw new Error('forbidden');
@@ -398,12 +448,104 @@ function setMode(m) { mode = m; store.set('mode2', m); $('.artwrap').classList.t
 document.querySelectorAll('.seg button').forEach(b => b.onclick = () => setMode(b.dataset.m));
 setMode(mode);
 
+/* ---------- your playlists: browse and play ---------- */
+const NOTE = '<svg viewBox="0 0 24 24"><path d="M12 3v10.6A4 4 0 1 0 14 17V7h4V3z"/></svg>';
+const PLAY = '<svg viewBox="0 0 16 16"><path d="M3 1.5v13L14 8z"/></svg>';
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const pic = (imgs, big) => { const u = imgs && imgs.length ? (big ? imgs[0] : imgs[imgs.length - 1] || imgs[0]).url : ''; return u ? `<img src="${esc(u)}" alt="" loading="lazy">` : `<div class="ph">${NOTE}</div>`; };
+let libStack = [], libOpen = false;
+function openLib() {
+  libOpen = true; $('#lib').classList.add('open'); $('#scrim').classList.add('on');
+  if (!libStack.length) showPlaylists();
+}
+function closeLib() { libOpen = false; $('#lib').classList.remove('open'); $('#scrim').classList.remove('on'); }
+$('#libbtn').onclick = () => libOpen ? closeLib() : openLib();
+$('#libclose').onclick = closeLib; $('#scrim').onclick = closeLib;
+$('#libback').onclick = () => { libStack.pop(); const prev = libStack.pop(); prev ? prev() : showPlaylists(); };
+function libView(title, back, fn) { $('#libtitle').textContent = title; $('#libback').hidden = !back; libStack.push(fn); $('#libbody').scrollTop = 0; }
+function needsReconnect() { return !((store.get('tok') || {}).scope || '').includes('playlist-read-private'); }
+function reconnectMsg() {
+  $('#libbody').innerHTML = '<div class="msg">To show your playlists, Spotify needs one more permission.<br><button class="playbtn" id="recon">Reconnect Spotify</button></div>';
+  $('#recon').onclick = login;
+}
+async function showPlaylists() {
+  libStack = []; libView('Your playlists', false, showPlaylists);
+  const body = $('#libbody');
+  if (needsReconnect()) return reconnectMsg();
+  body.innerHTML = '<div class="msg">Loading…</div>';
+  const rows = [`<button class="row" data-liked><div class="ph" style="background:linear-gradient(135deg,#4b2bd6,#9ee2d0)"><svg viewBox="0 0 24 24" style="fill:#fff"><path d="M12 21 10.6 19.7C5.4 15 2 12 2 8.4 2 5.4 4.4 3 7.4 3c1.7 0 3.4.8 4.6 2.1C13.2 3.8 14.9 3 16.6 3 19.6 3 22 5.4 22 8.4c0 3.6-3.4 6.6-8.6 11.3z"/></svg></div><div class="t"><div class="n">Liked Songs</div><div class="s">Your saved songs</div></div></button>`];
+  let next = '/me/playlists?limit=50', lists = [];
+  const draw = () => {
+    body.innerHTML = rows.join('') + lists.map((p, i) => `<button class="row" data-i="${i}">${pic(p.images)}<div class="t"><div class="n">${esc(p.name)}</div><div class="s">${esc(p.owner && p.owner.display_name ? p.owner.display_name : 'Playlist')}${p.items && p.items.total != null ? ' · ' + p.items.total + ' songs' : p.tracks && p.tracks.total != null ? ' · ' + p.tracks.total + ' songs' : ''}</div></div></button>`).join('') + (next ? '<button class="more" id="lmore">Load more</button>' : '');
+    body.querySelector('[data-liked]').onclick = () => showTracks({ liked: true, name: 'Liked Songs' });
+    body.querySelectorAll('[data-i]').forEach(b => b.onclick = () => showTracks(lists[+b.dataset.i]));
+    const m = $('#lmore'); if (m) m.onclick = load;
+  };
+  async function load() {
+    try { const d = await api(next.replace(API, '')); lists = lists.concat((d && d.items || []).filter(Boolean)); next = d && d.next; draw(); }
+    catch (e) { if (e.message === 'forbidden') reconnectMsg(); else body.innerHTML = '<div class="msg">Couldn\'t load your playlists. Try again in a moment.</div>'; }
+  }
+  load();
+}
+async function showTracks(pl) {
+  libView(pl.name, true, () => showTracks(pl));
+  const body = $('#libbody');
+  body.innerHTML = '<div class="msg">Loading…</div>';
+  let next = pl.liked ? '/me/tracks?limit=50' : `/playlists/${encodeURIComponent(pl.id)}/items?limit=50&additional_types=track`, tracks = [], blocked = false;
+  const head = () => `<div class="plhead">${pl.liked ? '<div class="ph" style="background:linear-gradient(135deg,#4b2bd6,#9ee2d0)"></div>' : pic(pl.images, true)}<div class="t"><div class="n" style="font:700 22px/1.15 -apple-system,system-ui,sans-serif">${esc(pl.name)}</div><div class="s">${tracks.length ? tracks.length + (next ? '+' : '') + ' songs' : ''}</div><button class="playbtn" id="plplay">${PLAY} Play</button></div></div>`;
+  const draw = () => {
+    body.innerHTML = head() + (blocked ? '<div class="msg">Spotify doesn\'t share this playlist\'s song list with apps, but you can still play it.</div>' :
+      tracks.map((t, i) => `<button class="row${t.id === S.id ? ' now' : ''}" data-i="${i}">${pic(t.album && t.album.images)}<div class="t"><div class="n">${esc(t.name)}</div><div class="s">${esc((t.artists || []).map(a => a.name).join(', '))}</div></div><div class="d">${fmt(t.duration_ms)}</div></button>`).join('') + (next ? '<button class="more" id="tmore">Load more</button>' : ''));
+    $('#plplay').onclick = () => play(pl, null);
+    body.querySelectorAll('[data-i]').forEach(b => b.onclick = () => play(pl, tracks[+b.dataset.i]));
+    const m = $('#tmore'); if (m) m.onclick = load;
+  };
+  async function load() {
+    try {
+      const d = await api(next.replace(API, ''));
+      tracks = tracks.concat((d && d.items || []).map(e => e && (e.item || e.track)).filter(t => t && t.uri));
+      next = d && d.next;
+    } catch (e) { if (e.message === 'forbidden' && !pl.liked) { blocked = true; next = null; } else if (e.message === 'forbidden') return reconnectMsg(); }
+    draw();
+  }
+  load();
+}
+async function play(pl, track) {
+  const body = pl.liked ? {} : { context_uri: pl.uri };
+  if (pl.liked) {
+    const d = await api('/me/tracks?limit=50').catch(() => null);
+    const uris = (d && d.items || []).map(e => (e.item || e.track || {}).uri).filter(Boolean);
+    if (track && !uris.includes(track.uri)) uris.unshift(track.uri);
+    body.uris = uris;
+  }
+  if (track) body.offset = { uri: track.uri };
+  const go = async q => api('/me/player/play' + q, { method: 'PUT', body: JSON.stringify(body) });
+  try { await go(''); }
+  catch (e) {
+    if (e.message === 'http 404') {
+      // no active device: pick one that is online
+      const d = await api('/me/player/devices').catch(() => null), dev = d && d.devices && (d.devices.find(x => x.is_active) || d.devices[0]);
+      if (!dev) { toast('Open Spotify on a device first'); return; }
+      try { await go('?device_id=' + encodeURIComponent(dev.id)); } catch { toast('Spotify refused to start playback'); return; }
+    } else { toast(e.message === 'forbidden' ? 'Playing needs Spotify Premium' : 'Spotify refused to start playback'); return; }
+  }
+  toast(track ? 'Playing ' + track.name : 'Playing ' + pl.name);
+  if (innerWidth < 900) closeLib();
+  setTimeout(poll, 600);
+}
+addEventListener('keydown', e => { if (e.key === 'Escape' && libOpen) closeLib(); else if (e.key.toLowerCase() === 'p' && !(e.target.closest && e.target.closest('input'))) libOpen ? closeLib() : openLib(); });
+
 /* ---------- Windows / desktop: real audio, fullscreen, keyboard ---------- */
 const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
 const canLive = !isMobile && !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
 let live = null;
 if (canLive) { $('#live').hidden = false; $('#tap').hidden = true; }
-const showGo = on => { if (canLive) $('#golive').hidden = !on || $('#player').hidden; };
+const isApp = /Electron/.test(navigator.userAgent);
+let autoTried = !isApp;
+if (isApp) document.body.classList.add('app');
+const showGo = on => { if (canLive && (autoTried || !on)) $('#golive').hidden = !on || $('#player').hidden; };
+// the Windows app calls this on load with a trusted gesture: live audio starts without any picker
+window.npAutoLive = async () => { autoTried = true; if (!live && !$('#player').hidden) await startLive(); if (!live) showGo(true); };
 $('#golivebtn').onclick = () => startLive();
 if (!isMobile && document.fullscreenEnabled) $('#fs').hidden = false;
 if (!isMobile) $('#hint').textContent = 'Move the mouse for controls · Space play/pause · ← → skip · F fullscreen · L live audio';

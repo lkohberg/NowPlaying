@@ -10,13 +10,26 @@ An iOS-style "Now Playing" visualizer for Spotify. It runs as one static page (`
 4. Paste the app's Client ID into the page and tap **Connect Spotify**.
 5. Safari → Share → **Add to Home Screen** to run it full-screen.
 
-## Windows / desktop
+## Windows app
+
+Download **NowPlaying-Setup.exe** from the latest release: https://github.com/lkohberg/NowPlaying/releases/latest
+
+- Live audio starts by itself: no share picker, no extra setup. The app hears the PC's sound directly (Windows loopback).
+- It loads the page from Vercel, so updates to `index.html` show up without reinstalling.
+- The installer isn't signed, so Windows may warn: *More info → Run anyway*.
+- The source is in `desktop/` (Electron). GitHub Actions builds a new installer whenever `desktop/` changes.
+
+## Windows / desktop in the browser
 
 Open the same URL in Chrome or Edge on Windows. It uses the same Spotify app, so no extra setup.
 
 - **Live audio:** click **Live audio** (or press `L`). Choose **Entire screen** and switch on **Also share system audio**. The visuals then react to the real sound (FFT spectrum, beat detection, live BPM). Nothing is recorded or sent anywhere.
 - **Shortcuts:** `Space` play/pause, `←` `→` skip, `F` fullscreen, `L` live audio, `1` `2` `3` styles.
 - **As an app:** Edge → ⋯ → Apps → *Install this site as an app* (Chrome: ⋮ → Cast, save and share → *Install page as app*).
+
+## Playlists
+
+Click the playlist icon next to the title (or press `P`) to browse your playlists and Liked Songs, then tap a song or **Play** to start it. Accounts that connected before this feature need to tap **Reconnect Spotify** once.
 
 ## Notes
 
