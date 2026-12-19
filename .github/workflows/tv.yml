@@ -1,0 +1,31 @@
+name: Build LG TV app
+
+on:
+  push:
+    branches: [main]
+    paths: ['tv/**', '.github/workflows/tv.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install -g @webos-tools/cli
+      - run: ares-package tv -o dist
+      - run: mv dist/*.ipk dist/NowPlaying-TV.ipk
+      - name: Publish as the latest TV release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete tv-latest --yes --cleanup-tag || true
+          gh release create tv-latest dist/NowPlaying-TV.ipk \
+            --title "Now Playing for LG TV (webOS)" \
+            --notes "Install NowPlaying-TV.ipk on an LG webOS TV in Developer Mode, e.g. with webOS Dev Manager. See the README for the steps." \
+            --latest=false

@@ -69,6 +69,41 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:12p
 .go{width:100%;min-height:52px;border-radius:16px;background:#1ed760;color:#000;font-weight:700;font-size:17px}
 #err{color:#ff8080;font-size:14px;margin-top:12px;min-height:1em}
 </style>
+<style>
+#tvpair{position:fixed;inset:0;display:grid;place-items:center;padding:40px}
+#tvpair .card{width:min(92vw,980px);display:grid;grid-template-columns:auto 1fr;gap:48px;align-items:center;padding:44px}
+#tvqr{width:340px;height:340px;background:#fff;border-radius:22px;padding:20px;display:grid;place-items:center}
+#tvqr svg{width:100%;height:100%}
+#tvpair h1{font-size:44px;margin-bottom:14px}#tvpair p{font-size:22px;line-height:1.4}
+#tvstatus{display:inline-flex;align-items:center;gap:10px;font-size:20px;color:#fff;margin:6px 0 24px}
+#tvstatus::before{content:"";width:12px;height:12px;border-radius:50%;background:#1ed760;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.25}}
+#tvpair .small{font-size:18px;min-height:56px;padding:0 24px}
+#phonepair{position:fixed;inset:0;display:grid;place-items:center;padding:calc(var(--sat) + 20px) 18px calc(var(--sab) + 20px)}
+/* TV: big focus rings for the remote, no hover-only tricks */
+.tv button:focus,.tv input:focus{outline:none!important;box-shadow:0 0 0 3px #fff,0 0 0 8px rgba(0,0,0,.35)!important}
+.tv .ctrl button:focus{background:rgba(255,255,255,.18);transform:scale(1.08)}
+.tv .sheet{width:520px}
+.tv .hint{font-size:16px;bottom:18px}
+</style>
+<section id="tvpair" hidden>
+  <div class="card">
+    <div id="tvqr"></div>
+    <div>
+      <h1>Now Playing</h1>
+      <p>Scan the code with your phone's camera and sign in to Spotify there. The TV signs in by itself.</p>
+      <div id="tvstatus">Waiting for your phone…</div>
+      <div><button class="small" id="tvtype">Sign in on the TV instead</button></div>
+    </div>
+  </div>
+</section>
+<section id="phonepair" hidden>
+  <div class="card">
+    <h1 id="pptitle">Sign in your TV</h1>
+    <p id="pptext">Log in to Spotify on this phone and Now Playing on your TV signs in with it. Your login is encrypted and only your TV can read it.</p>
+    <button class="go" id="ppgo">Continue with Spotify</button>
+  </div>
+</section>
 <section id="setup" hidden>
   <div class="card">
     <h1>Now Playing</h1>
@@ -447,7 +482,12 @@ const DEF = { theme: 'album', accent: '#7c5cff', bg: 'living', cover: 'flat', bl
 const isWidget = location.hash === '#widget', isVinylOnly = location.hash === '#vinyl';
 if (isWidget) document.documentElement.classList.add('widget');
 if (isVinylOnly) document.documentElement.classList.add('vinylonly');
+// LG webOS TV (the TV app adds ?tv=1; the TV's own browser is detected by its user agent)
+const isTV = /Web0S|webOS|SmartTV|NetCast/i.test(navigator.userAgent) || new URLSearchParams(location.search).has('tv') || !!store.get('tv');
+if (isTV) { store.set('tv', true); document.documentElement.classList.add('tv'); }
 const cfg = Object.assign({}, DEF, store.get('cfg', {}));
+// a TV has a modest processor: start light (the user can switch everything on in Settings)
+if (isTV && !store.get('cfg')) Object.assign(cfg, { particles: false, grain: false, saver: true, controls: 'hover', hide: 5 });
 // older versions had one combined "style" – split it into cover + block
 { const old = cfg.style || (!store.get('cfg') && store.get('mode2'));
   if (old && !(store.get('cfg') || {}).block) Object.assign(cfg, { halo: { cover: 'flat', block: 'bars' }, vinyl: { cover: 'vinyl', block: 'wave' }, aura: { cover: 'flat', block: 'aura' }, lyrics: { cover: 'flat', block: 'lyrics' } }[old] || {});
@@ -478,12 +518,12 @@ async function login() {
   const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
   location.href = 'https://accounts.spotify.com/authorize?' + new URLSearchParams({ response_type: 'code', client_id: cid, scope: SCOPES, redirect_uri: REDIRECT, code_challenge_method: 'S256', code_challenge: challenge });
 }
-async function tokenReq(params) {
+async function tokenReq(params, keep = true) {
   const r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: store.get('cid'), ...params }) });
   const j = await r.json();
   if (!r.ok) throw new Error(j.error_description || j.error || 'Token request failed');
   const tok = { access: j.access_token, refresh: j.refresh_token || store.get('tok')?.refresh, scope: j.scope || store.get('tok')?.scope || '', exp: Date.now() + (j.expires_in - 60) * 1000 };
-  store.set('tok', tok); return tok;
+  if (keep) store.set('tok', tok); return tok;
 }
 async function token() { let t = store.get('tok'); if (!t) return null; if (Date.now() > t.exp) t = await tokenReq({ grant_type: 'refresh_token', refresh_token: t.refresh }); return t.access; }
 let backoff = 0;
@@ -730,6 +770,7 @@ let libStack = [], libOpen = false;
 function openLib() {
   if (setOpen) closeSet();
   libOpen = true; $('#lib').classList.add('open'); $('#scrim').classList.add('on'); size();
+  if (isTV) setTimeout(() => { const f = focusables($('#lib'))[1] || focusables($('#lib'))[0]; if (f) f.focus(); }, 400);
   if (!libStack.length) showPlaylists();
 }
 function closeLib() { libOpen = false; $('#lib').classList.remove('open'); $('#scrim').classList.remove('on'); size(); }
@@ -997,6 +1038,7 @@ function openSet(step = -1) {
   setOpen = true; wizStep = step; if (canLive) $('#golive').hidden = true; $('#set').classList.toggle('wiz', step >= 0);
   $('#set').classList.add('open'); if (step < 0) $('#scrim').classList.add('on');
   renderSet(); $('#setbody').scrollTop = 0; wakeUi(); size();
+  if (isTV) setTimeout(() => { const f = focusables($('#set'))[0]; if (f) f.focus(); }, 80);
 }
 function closeSet() {
   if (wizStep >= 0) store.set('setupDone', true);
@@ -1017,7 +1059,7 @@ addEventListener('keydown', e => {
 
 /* ---------- Windows / desktop: real audio, fullscreen, keyboard ---------- */
 const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
-const canLive = !isMobile && !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
+const canLive = !isMobile && !isTV && !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
 let live = null;
 if (canLive) { $('#live').hidden = false; $('#tap').hidden = true; }
 const isApp = /Electron/.test(navigator.userAgent);
@@ -1029,8 +1071,9 @@ window.npAutoLive = async () => { autoTried = true; if (!live && !$('#player').h
 $('#golivebtn').onclick = () => startLive();
 let golaterHit = false;
 $('#golater').onclick = () => { golaterHit = true; $('#golive').hidden = true; toast('Start it any time with the Live audio button or L'); };
-if (!isMobile && document.fullscreenEnabled) $('#fs').hidden = false;
+if (!isMobile && !isTV && document.fullscreenEnabled) $('#fs').hidden = false;
 if (!isMobile) $('#hint').textContent = 'Move the mouse for controls · Space play/pause · ← → skip · F fullscreen · L live audio';
+if (isTV) $('#hint').textContent = 'OK or arrows: controls  ·  Red: settings  ·  Green: playlists  ·  Yellow: next style  ·  Blue: vinyl  ·  Back: hide';
 async function startLive() {
   try {
     // Chrome/Edge on Windows: share the screen with "Also share system audio" and we get the real sound
@@ -1195,7 +1238,7 @@ function layout(vw, vh) {
   const mini = cfg.layout === 'min';
   let L = cfg.layout === 'side' ? 'side' : cfg.layout === 'stack' || mini ? 'stack' : (vw / vh >= 1.12 && vw >= 420 ? 'side' : 'stack');
   if (L === 'side' && vw * cfg.size < 400) L = 'stack';
-  let z = (isMobile ? 1 : Math.max(.8, Math.min(2.2, L === 'side' ? Math.min(vw / 1280, vh / 820) : Math.min(vw / 760, vh / 1100)))) * cfg.scale * (.3 + .7 * cfg.size);
+  let z = (isMobile ? 1 : Math.max(.8, Math.min(2.2, L === 'side' ? Math.min(vw / 1280, vh / 820) : Math.min(vw / 760, vh / 1100)))) * cfg.scale * (.3 + .7 * cfg.size) * (isTV ? 1.3 : 1); // TV: read from the sofa
   const de = document.documentElement;
   de.classList.toggle('L-side', L === 'side'); de.classList.toggle('L-stack', L === 'stack'); de.classList.toggle('L-min', mini);
   const clk = $('#clock'); setVar('--zc', Math.min(1.4, z));
@@ -1458,20 +1501,152 @@ function drawViz(kick) {
 async function wake() { try { if ('wakeLock' in navigator && !document.hidden) await navigator.wakeLock.request('screen'); } catch {} }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { wake(); poll(); } });
 
+/* ---------- TV remote: arrows move a focus ring, OK presses, Back steps out, media and colour keys ---------- */
+const TVK = { 461: 'back', 415: 'play', 19: 'pause', 413: 'stop', 417: 'ff', 412: 'rw', 403: 'red', 404: 'green', 405: 'yellow', 406: 'blue', 10009: 'back' };
+function tvScope() {
+  if (!$('#tappad').hidden) return $('#tappad');
+  if (!$('#recinfo').hidden) return $('#recinfo');
+  if (!$('#npmenu').hidden) return $('#npmenu');
+  if (setOpen) return $('#set');
+  if (libOpen) return $('#lib');
+  if (!$('#tvpair').hidden) return $('#tvpair');
+  if (!$('#setup').hidden) return $('#setup');
+  return $('#player');
+}
+function focusables(scope) {
+  return [...scope.querySelectorAll('button, input, [tabindex]:not([tabindex="-1"])')].filter(el => {
+    if (el.disabled || el.closest('[hidden]')) return false;
+    const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false;
+    const cs = getComputedStyle(el); return cs.visibility !== 'hidden' && cs.display !== 'none';
+  });
+}
+function tvMove(dir) {
+  const scope = tvScope(), els = focusables(scope), cur = els.includes(document.activeElement) ? document.activeElement : null;
+  if (!cur) { const first = scope === $('#player') ? $('#pp') : els[0]; if (first) first.focus(); return; }
+  const r = cur.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  let best = null, bestS = Infinity;
+  for (const el of els) {
+    if (el === cur) continue;
+    const q = el.getBoundingClientRect(), ex = q.left + q.width / 2, ey = q.top + q.height / 2, dx = ex - cx, dy = ey - cy;
+    let main, side;
+    if (dir === 'right') { if (q.left < r.right - 6 && dx <= 8) continue; main = dx; side = Math.abs(dy); }
+    else if (dir === 'left') { if (q.right > r.left + 6 && dx >= -8) continue; main = -dx; side = Math.abs(dy); }
+    else if (dir === 'down') { if (q.top < r.bottom - 6 && dy <= 8) continue; main = dy; side = Math.abs(dx); }
+    else { if (q.bottom > r.top + 6 && dy >= -8) continue; main = -dy; side = Math.abs(dx); }
+    if (main <= 0) continue;
+    const sc = main + side * 2.2;
+    if (sc < bestS) { bestS = sc; best = el; }
+  }
+  if (best) { best.focus(); best.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+}
+function tvBack() {
+  if (!$('#tappad').hidden) return ($('#tappad').hidden = true);
+  if (!$('#recinfo').hidden) return ($('#recinfo').hidden = true);
+  if (!$('#npmenu').hidden) { $('#npmenu').hidden = true; $('#menu').focus(); return; }
+  if (setOpen) { closeSet(); return; }
+  if (libOpen) { closeLib(); return; }
+  if (!$('#player').classList.contains('calm') && !$('#player').hidden) { clearTimeout(calmT); $('#player').classList.add('calm'); document.body.classList.add('calm'); if (document.activeElement) document.activeElement.blur(); return; }
+  try { window.close(); } catch {} // Back on a quiet screen leaves the app
+}
+if (isTV) addEventListener('keydown', e => {
+  const k = TVK[e.keyCode] || ({ ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Escape: 'back', MediaPlayPause: 'play', MediaTrackNext: 'ff', MediaTrackPrevious: 'rw' })[e.key];
+  if (!k) return;
+  const ae = document.activeElement, isRange = ae && ae.type === 'range';
+  if (isRange && (k === 'left' || k === 'right')) return; // let sliders move
+  e.preventDefault(); e.stopImmediatePropagation();
+  const wasCalm = $('#player').classList.contains('calm');
+  wakeUi();
+  if (['up', 'down', 'left', 'right'].includes(k)) { if (wasCalm && tvScope() === $('#player')) { if (!$('#player').contains(ae) || ae === document.body) $('#pp').focus(); return; } tvMove(k); }
+  else if (k === 'back') tvBack();
+  else if (k === 'play') { if (!S.playing) $('#pp').click(); else $('#pp').click(); }
+  else if (k === 'pause' || k === 'stop') { if (S.playing) $('#pp').click(); }
+  else if (k === 'ff') $('#next').click();
+  else if (k === 'rw') $('#prev').click();
+  else if (k === 'red') setOpen ? closeSet() : openSet();
+  else if (k === 'green') libOpen ? closeLib() : openLib();
+  else if (k === 'yellow') { const order = ['bars', 'wave', 'aura', 'lyrics', 'none'], nx = order[(order.indexOf(cfg.block) + 1) % order.length]; setBlock(nx); toast({ bars: 'Bars', wave: 'Wave', aura: 'Aura', lyrics: 'Lyrics', none: 'Cover only' }[nx]); }
+  else if (k === 'blue') { setCover(cfg.cover === 'vinyl' ? 'flat' : 'vinyl'); toast(cfg.cover === 'vinyl' ? 'Vinyl record' : 'Album cover'); }
+}, true);
+if (isTV) {
+  // OK with nothing focused: show the controls and land on play/pause
+  addEventListener('keydown', e => { if (e.key === 'Enter' && (document.activeElement === document.body || !document.activeElement)) { e.preventDefault(); wakeUi(); $('#pp').focus(); } }, true);
+  // panels: put the focus inside them so the remote works right away
+  const focusIn = sel => setTimeout(() => { const f = focusables($(sel))[0]; if (f) f.focus(); }, 80);
+  $('#setbtn').addEventListener('click', () => focusIn('#set')); $('#libbtn').addEventListener('click', () => focusIn('#lib'));
+  $('#menu').addEventListener('click', () => focusIn('#npmenu'));
+}
+
+/* ---------- QR sign-in for the TV (phone signs in, sends an encrypted login through ntfy.sh) ---------- */
+const RELAY = 'https://ntfy.sh/';
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = s2 => Uint8Array.from(atob(s2.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s2.length + 3) % 4)), c => c.charCodeAt(0));
+let pairES = null, pairT = null;
+function loadScript(src) { return new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.append(sc); }); }
+async function startTvPair() {
+  $('#tvpair').hidden = false; $('#setup').hidden = true;
+  if (pairES) pairES.close(); clearTimeout(pairT);
+  const topic = 'np-' + randStr(28).replace(/[^A-Za-z0-9]/g, 'x'), keyRaw = crypto.getRandomValues(new Uint8Array(32)), key = b64u(keyRaw);
+  const url = REDIRECT + '?pair=' + topic + '#' + key;
+  $('#tvstatus').textContent = 'Waiting for your phone…';
+  try {
+    if (!window.qrcode) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js');
+    const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
+    $('#tvqr').innerHTML = qr.createSvgTag(6, 0);
+  } catch { $('#tvqr').innerHTML = '<p style="color:#000;padding:20px">QR code could not load – check the TV\'s internet connection</p>'; }
+  const ck = await crypto.subtle.importKey('raw', keyRaw, 'AES-GCM', false, ['decrypt']);
+  pairES = new EventSource(RELAY + topic + '/sse');
+  pairES.onmessage = async ev => {
+    try {
+      const m = JSON.parse(ev.data); if (m.event !== 'message' || !m.message) return;
+      const raw = unb64u(m.message), iv = raw.slice(0, 12), ct = raw.slice(12);
+      const tok = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, ck, ct)));
+      if (!tok.access || !tok.refresh) return;
+      store.set('tok', tok); store.set('cid', CLIENT_ID); pairES.close();
+      $('#tvstatus').textContent = 'Signed in – starting…'; setTimeout(() => location.replace(REDIRECT + (isTV ? '?tv=1' : '')), 600);
+    } catch { /* not for us */ }
+  };
+  pairES.onerror = () => { $('#tvstatus').textContent = 'Reconnecting to the sign-in relay…'; };
+  pairT = setTimeout(startTvPair, 10 * 60 * 1000); // fresh code every 10 minutes
+}
+// phone side: opened from the TV's QR code
+async function phonePairPage(topic, key) {
+  $('#phonepair').hidden = false; $('#setup').hidden = true;
+  $('#ppgo').onclick = () => { store.set('pair', { topic, key }); login(); };
+}
+async function finishPhonePair(tok) {
+  const pr = store.get('pair'); store.del('pair');
+  $('#phonepair').hidden = false; $('#setup').hidden = true; $('#player').hidden = true;
+  $('#pptext').textContent = 'Sending the login to your TV…'; $('#ppgo').hidden = true;
+  try {
+    const ck = await crypto.subtle.importKey('raw', unb64u(pr.key), 'AES-GCM', false, ['encrypt']), iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, ck, new TextEncoder().encode(JSON.stringify(tok))));
+    const all = new Uint8Array(12 + ct.length); all.set(iv); all.set(ct, 12);
+    const r = await fetch(RELAY + pr.topic, { method: 'POST', body: b64u(all) });
+    if (!r.ok) throw new Error('relay ' + r.status);
+    $('#pptitle').textContent = 'Your TV is signed in'; $('#pptext').textContent = 'You can close this page. Enjoy the music.';
+  } catch (e) { $('#pptitle').textContent = 'That didn\'t work'; $('#pptext').textContent = 'Scan the code on the TV again. (' + e.message + ')'; }
+}
+
 /* ---------- boot ---------- */
 async function boot() {
   $('#ruri').textContent = REDIRECT; $('#cid').value = store.get('cid', '');
   if (CLIENT_ID) { store.set('cid', CLIENT_ID); $('#devsetup').hidden = true; }
   $('#copy').onclick = async () => { try { await navigator.clipboard.writeText(REDIRECT); toast('Copied'); } catch { toast('Select and copy it by hand'); } };
   $('#connect').onclick = login;
+  $('#tvtype').onclick = () => { if (pairES) pairES.close(); clearTimeout(pairT); login(); };
   const q = new URLSearchParams(location.search);
   if (q.get('error')) { $('#err').textContent = 'Spotify said: ' + q.get('error'); history.replaceState(null, '', REDIRECT); }
+  if (q.get('pair') && location.hash.length > 20) { const k = location.hash.slice(1); history.replaceState(null, '', REDIRECT); booted = true; return phonePairPage(q.get('pair'), k); }
   if (q.get('code')) {
-    try { await tokenReq({ grant_type: 'authorization_code', code: q.get('code'), redirect_uri: REDIRECT, code_verifier: store.get('verifier') }); }
-    catch (e) { $('#err').textContent = 'Sign-in failed: ' + e.message; }
-    history.replaceState(null, '', REDIRECT);
+    const pairing = store.get('pair');
+    try {
+      const t = await tokenReq({ grant_type: 'authorization_code', code: q.get('code'), redirect_uri: REDIRECT, code_verifier: store.get('verifier') }, !pairing);
+      if (pairing) { history.replaceState(null, '', REDIRECT); booted = true; return finishPhonePair(t); }
+    } catch (e) { $('#err').textContent = 'Sign-in failed: ' + e.message; }
+    history.replaceState(null, '', REDIRECT + (isTV ? '?tv=1' : ''));
   }
   if (store.get('tok')) { $('#player').hidden = false; setPlaying(false); wake(); poll(); wakeUi(); showGo(!live); if (!store.get('setupDone') && !isWidget && !isVinylOnly) setTimeout(() => openSet(0), 900); if (window.npWin && !isWidget && !isVinylOnly && cfg.preset === 'widget') { Object.assign(cfg, DEF, { accent: cfg.accent }, looks.classic || {}, { preset: 'classic' }); saveCfg(); } }
+  else if (isTV) startTvPair();
   else $('#setup').hidden = false;
   booted = true; applyCfg(); requestAnimationFrame(frame);
 }

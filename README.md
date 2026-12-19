@@ -24,6 +24,19 @@ Download **NowPlaying-Setup.exe** from the latest release: https://github.com/lk
 - **Spotify login** opens in your normal browser (Google/Apple login don't work inside app windows). Add `http://127.0.0.1:43821/callback` as a second Redirect URI in the Spotify dashboard.
 - The source is in `desktop/` (Electron). GitHub Actions builds a new installer whenever `desktop/` changes.
 
+## LG TV (webOS)
+
+Download **NowPlaying-TV.ipk** from https://github.com/lkohberg/NowPlaying/releases/tag/tv-latest and install it once:
+
+1. Create a free account on developer.lge.com (LG Developer).
+2. On the TV: LG Content Store → install **Developer Mode** → sign in → turn **Dev Mode Status** on (the TV restarts) → open it again and turn **Key Server** on. Note the passphrase and the TV's IP address.
+3. On the PC: install **webOS Dev Manager** (github.com/webosbrew/dev-manager-desktop) → *Add device* with the TV's IP and passphrase → *Apps* → *Install* → pick the .ipk.
+4. Open **Now Playing** on the TV, scan the QR code with your phone and sign in there.
+
+Developer Mode has to be renewed before its timer runs out (the app shows it), or the TV removes the app. Dev Manager can renew it for you.
+
+Remote: arrows + OK move around, Back hides the controls / closes panels / leaves the app, ▶ ⏸ ⏭ ⏮ control playback, Red = settings, Green = playlists, Yellow = next style, Blue = vinyl. The app itself loads from Vercel, so updates arrive without reinstalling.
+
 ## Windows / desktop in the browser
 
 Open the same URL in Chrome or Edge on Windows. It uses the same Spotify app, so no extra setup.

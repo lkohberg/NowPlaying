@@ -1,0 +1,15 @@
+{
+  "id": "at.lucadev.nowplaying",
+  "version": "1.0.0",
+  "vendor": "Luca Kohberger",
+  "type": "web",
+  "main": "index.html",
+  "title": "Now Playing",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "bgColor": "#120a1c",
+  "iconColor": "#120a1c",
+  "resolution": "1280x720",
+  "disableBackHistoryAPI": true,
+  "transparent": false
+}
